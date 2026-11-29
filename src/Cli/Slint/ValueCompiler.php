@@ -55,13 +55,72 @@ final class ValueCompiler
     }
 
     /** A collection shown in a template: a binding of type 'rows'. */
-    private function rowsRef(string $source, string $name, string $owner, RowType $row, Scope $scope, Element $at): Ref
+    /** @param list<string|int|float|bool> $args */
+    private function rowsRef(string $source, string $name, string $owner, RowType $row, Scope $scope, Element $at, array $args = []): Ref
     {
         if ($scope->model === null) {
             throw TemplateException::at($at, "child components can't show collections yet; loop over them in the screen's template");
         }
-        $binding = $scope->model->bind($source, $name, 'rows', $owner, $row);
-        return new Ref('rows', 'root.' . $binding->slintName(), row: $row, origin: [$source, $name, $owner]);
+        $binding = $scope->model->bind($source, $name, 'rows', $owner, $row, $args);
+        return new Ref('rows', 'root.' . $binding->slintName(), row: $row, origin: [$source, $name, $owner, $args]);
+    }
+
+    /**
+     * A method's value shown with literal arguments: its own binding per argument list. $label is
+     * how the template wrote the call.
+     *
+     * @param list<Node> $argNodes
+     */
+    private function methodRef(string $label, string $name, array $argNodes, array $method, string $owner, Scope $scope, Element $at): Ref
+    {
+        $args = LiteralArgs::check($label, $argNodes, $method, $at);
+        $type = $method['return'];
+        $row = $this->rowsOf($type, $at);
+        if ($row !== null) {
+            return $this->rowsRef('method', $name, $owner, $row, $scope, $at, $args);
+        }
+        if (!isset(self::TYPES[$type])) {
+            throw TemplateException::at($at, $type === 'mixed'
+                ? "$label has no return type; give it one (string, int, float, bool or array) to show it in a template"
+                : "$label returns $type; templates can show string, int, float, bool or array (a list of strings)");
+        }
+        $binding = $scope->model->bind('method', $name, $type, $owner, null, $args);
+        return new Ref($type, 'root.' . $binding->slintName(), $type === 'list' ? 'string' : null, origin: ['method', $name, $owner, $args]);
+    }
+
+    /**
+     * {{ name(literal, …) }} / {{ $this->name(…) }}: a method of the screen or window called with
+     * literal arguments (no arguments: resolve()).
+     *
+     * @param list<Node> $argNodes
+     */
+    public function methodValue(string $name, array $argNodes, Scope $scope, Element $at): Ref
+    {
+        if ($argNodes === []) {
+            return $this->resolve($name, $scope, $at);
+        }
+        $class = $scope->class;
+        $method = $class->method($name)
+            ?? throw TemplateException::at($at, "'$name' is not a property, method or constant of {$class->short}");
+        if ($scope->model === null) {
+            throw TemplateException::at($at, "'$name' is a method; child components can only show their properties (computed values in children aren't supported yet)");
+        }
+        return $this->methodRef("$name()", $name, $argNodes, $method, $scope->owner, $scope, $at);
+    }
+
+    /**
+     * {{ $context->name(…) }} in a window's template: the screen's method, declared by the
+     * window's context() interface, with literal arguments if any.
+     *
+     * @param list<Node> $argNodes
+     */
+    public function contextValue(string $member, array $argNodes, Scope $scope, Element $at): Ref
+    {
+        if ($argNodes === []) {
+            return $this->resolve('context.' . $member, $scope, $at);
+        }
+        $info = $this->contextMember($member, $scope, $at);
+        return $this->methodRef("\$context->$member()", $member, $argNodes, $info + ['names' => []], 'context', $scope, $at);
     }
 
     /**
@@ -85,7 +144,8 @@ final class ValueCompiler
      * $store->$store->$member shown in a template: a window-level binding (owner 'store', name
      * "session.userName"), so every window showing it follows a change made anywhere.
      */
-    public function storeValue(string $store, string $member, bool $call, Scope $scope, Element $at): Ref
+    /** @param list<Node> $argNodes a method's literal arguments */
+    public function storeValue(string $store, string $member, bool $call, Scope $scope, Element $at, array $argNodes = []): Ref
     {
         $class = $this->store($store, $scope, $at);
         $path = "\$store->$store->$member";
@@ -102,10 +162,13 @@ final class ValueCompiler
         }
         if (!$call && isset($class->props[$member])) {
             $type = $this->valueType($class->props[$member], $at, $path);
-            return new Ref($type, 'root.' . $scope->model->bind('property', "$store.$member", $type, 'store')->slintName(), $type === 'list' ? 'string' : null, origin: ['property', "$store.$member", 'store']);
+            return new Ref($type, 'root.' . $scope->model->bind('property', "$store.$member", $type, 'store')->slintName(), $type === 'list' ? 'string' : null, origin: ['property', "$store.$member", 'store', []]);
         }
         if (!$isMethod) {
             throw TemplateException::at($at, "$path: '$member' is not a property or method of {$class->short} (it has: " . self::members($class) . ')');
+        }
+        if ($argNodes !== []) {
+            return $this->methodRef("$path()", "$store.$member", $argNodes, $class->method($member), 'store', $scope, $at);
         }
         $type = $class->computed[$member] ?? null;
         if ($type === null) {
@@ -116,7 +179,7 @@ final class ValueCompiler
                 ? "$path() has no return type; give it one (string, int, float, bool or array) to show it in a template"
                 : "$path() returns $type; templates can show string, int, float, bool or array (a list of strings)");
         }
-        return new Ref($type, 'root.' . $scope->model->bind('method', "$store.$member", $type, 'store')->slintName(), $type === 'list' ? 'string' : null, origin: ['method', "$store.$member", 'store']);
+        return new Ref($type, 'root.' . $scope->model->bind('method', "$store.$member", $type, 'store')->slintName(), $type === 'list' ? 'string' : null, origin: ['method', "$store.$member", 'store', []]);
     }
 
     /** The Store class behind $store->$name, checked: templates of screens and windows only, the root and the store exist. */
@@ -308,13 +371,13 @@ final class ValueCompiler
             if ($item->origin !== null && $item->index !== null && $item->origin[0] === 'row') {
                 // An item of a row's array: the row's same array as images, by index.
                 [, $var, $member, $call, $row] = $item->origin;
-                return "$var." . $row->field($var, $member, $call, true, $element)->name . "[{$item->index}]";
+                return "$var." . $row->field($var, $member, $call, true, $element, $item->origin[5] ?? [])->name . "[{$item->index}]";
             }
             if ($item->origin === null || $item->index === null || $scope->model === null) {
                 throw TemplateException::at($element, "$attribute=\"$raw\": images in a loop over a constant aren't supported; use a property or method");
             }
             [$source, $name, $owner] = $item->origin;
-            return 'root.' . $scope->model->bind($source, $name, 'images', $owner)->slintName() . "[{$item->index}]";
+            return 'root.' . $scope->model->bind($source, $name, 'images', $owner, null, $item->origin[3] ?? [])->slintName() . "[{$item->index}]";
         }
         if ($scope->model === null) {
             throw TemplateException::at($element, "$attribute=\"$raw\": child components can't show images bound to PHP values yet");
@@ -567,14 +630,14 @@ final class ValueCompiler
         if (isset($class->props[$name])) {
             $type = $this->valueType($class->props[$name], $at, "property \$$name");
             $slint = $scope->model === null ? "root.rk-$name" : 'root.' . $scope->model->bind('property', $name, $type, $scope->owner)->slintName();
-            return new Ref($type, $slint, $type === 'list' ? 'string' : null, origin: $scope->model === null ? null : ['property', $name, $scope->owner]);
+            return new Ref($type, $slint, $type === 'list' ? 'string' : null, origin: $scope->model === null ? null : ['property', $name, $scope->owner, []]);
         }
         if (isset($class->computed[$name]) && in_array($class->computed[$name], array_keys(self::TYPES), true)) {
             if ($scope->model === null) {
                 throw TemplateException::at($at, "'$name' is a method; child components can only show their properties (computed values in children aren't supported yet)");
             }
             $type = $class->computed[$name];
-            return new Ref($type, 'root.' . $scope->model->bind('method', $name, $type, $scope->owner)->slintName(), $type === 'list' ? 'string' : null, origin: ['method', $name, $scope->owner]);
+            return new Ref($type, 'root.' . $scope->model->bind('method', $name, $type, $scope->owner)->slintName(), $type === 'list' ? 'string' : null, origin: ['method', $name, $scope->owner, []]);
         }
         if (isset($class->computed[$name])) {
             $type = $class->computed[$name];
@@ -602,7 +665,7 @@ final class ValueCompiler
                 ? "'$member()' has no return type in $interface; give it one (string, int, float, bool or array) to show it in a template"
                 : "'$member()' returns $type; templates can show string, int, float, bool or array (a list of strings)");
         }
-        return new Ref($type, 'root.' . $scope->model->bind('method', $member, $type, 'context')->slintName(), $type === 'list' ? 'string' : null, origin: ['method', $member, 'context']);
+        return new Ref($type, 'root.' . $scope->model->bind('method', $member, $type, 'context')->slintName(), $type === 'list' ? 'string' : null, origin: ['method', $member, 'context', []]);
     }
 
     /** @return array{return: string, params: list<string>, required: int} */

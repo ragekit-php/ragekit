@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RageKit\Cli\Slint;
 
+use RageKit\Cli\Rageblade\Node;
 use RageKit\Cli\Templates\ClassInfo;
 use RageKit\Cli\Templates\Element;
 use RageKit\Cli\Templates\TemplateException;
@@ -37,29 +38,40 @@ final class RowType
     }
 
     /**
-     * The field for $var->member (or ->member() when $call), checked against the item class;
-     * added on first use. $image: the member is shown as an image (a string member).
+     * The field for $var->member (or ->member(…) when $call), checked against the item class;
+     * added on first use. $image: the member is shown as an image (a string member). $args: the
+     * call's argument nodes (literals only, checked against the method's parameters).
+     *
+     * @param list<Node> $args
      */
-    public function field(string $var, string $member, bool $call, bool $image, Element $at): RowField
+    public function field(string $var, string $member, bool $call, bool $image, Element $at, array $args = []): RowField
     {
-        $key = $member . ($call ? '()' : '') . ($image ? ':image' : '');
         $label = "\$$var->$member" . ($call ? '()' : '');
         $props = $this->collection->props;
         $computed = $this->collection->computed;
-        if (!isset($props[$member]) && !isset($computed[$member])) {
+        $method = $this->collection->method($member);
+        if (!isset($props[$member]) && $method === null) {
             $members = [...array_keys($props), ...array_map(fn(string $m) => "$m()", array_keys($computed))];
             throw TemplateException::at($at, "$label: {$this->itemShort()} has no public property or method '$member' (it has: " . implode(', ', $members) . ')');
         }
-        if ($call && !isset($computed[$member])) {
+        if ($call && $method === null) {
             throw TemplateException::at($at, "\$$var->$member is a property: write \$$var->$member");
         }
         if (!$call && !isset($props[$member])) {
             throw TemplateException::at($at, "\$$var->$member is a method: write \$$var->$member()");
         }
-        $type = $call ? $computed[$member] : $props[$member];
+        $values = [];
+        if ($call && $args === [] && $method['required'] > 0) {
+            throw TemplateException::at($at, "'$label' takes arguments; templates can only show methods without required parameters");
+        }
+        if ($call && $args !== []) {
+            $values = LiteralArgs::check($label, $args, $method, $at);
+        }
+        $key = $member . ($call ? '()' : '') . LiteralArgs::key($values) . ($image ? ':image' : '');
+        $type = $call ? $method['return'] : $props[$member];
         if ($type === 'list') {
             // An array of strings: a @foreach inside the row's (its items as text or as images).
-            return $this->fields[$key] ??= new RowField($member, $call ? 'method' : 'property', $image ? 'images' : 'strings', 'f' . count($this->fields));
+            return $this->fields[$key] ??= new RowField($member, $call ? 'method' : 'property', $image ? 'images' : 'strings', 'f' . count($this->fields), $values);
         }
         if (!in_array($type, self::SCALARS, true)) {
             throw TemplateException::at($at, match (true) {
@@ -71,7 +83,7 @@ final class RowType
         if ($image && $type !== 'string') {
             throw TemplateException::at($at, "$label is " . ($type === 'int' ? 'an' : 'a') . " $type; image sources need a string");
         }
-        return $this->fields[$key] ??= new RowField($member, $call ? 'method' : 'property', $image ? 'image' : $type, 'f' . count($this->fields));
+        return $this->fields[$key] ??= new RowField($member, $call ? 'method' : 'property', $image ? 'image' : $type, 'f' . count($this->fields), $values);
     }
 
     /** @return list<RowField> */

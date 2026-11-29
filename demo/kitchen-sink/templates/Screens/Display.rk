@@ -26,6 +26,7 @@
                 <Label text="Display" size="display" />
                 <Label text="Title" size="title" />
                 <Label text="Body text…" />
+                <Label text="Methods with arguments: {{ files(1) }}, {{ files(3) }}" />
                 <Image source="assets/logo.svg" />
             </VStack>
         </Tab>

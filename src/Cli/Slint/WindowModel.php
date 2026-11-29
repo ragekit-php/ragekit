@@ -53,10 +53,11 @@ final class WindowModel
         return ++$this->actionIds;
     }
 
-    public function bind(string $source, string $name, string $type, string $owner, ?RowType $row = null): Binding
+    /** @param list<string|int|float|bool> $args a method's literal arguments (part of the key) */
+    public function bind(string $source, string $name, string $type, string $owner, ?RowType $row = null, array $args = []): Binding
     {
-        $key = "$owner:$source:$name" . (in_array($type, ['image', 'images'], true) ? ":$type" : '');
-        return $this->bindings[$key] ??= new Binding($this->nextBindingId(), $source, $name, $type, false, $owner, $row);
+        $key = "$owner:$source:$name" . LiteralArgs::key($args) . (in_array($type, ['image', 'images'], true) ? ":$type" : '');
+        return $this->bindings[$key] ??= new Binding($this->nextBindingId(), $source, $name, $type, false, $owner, $row, $args);
     }
 
     /**

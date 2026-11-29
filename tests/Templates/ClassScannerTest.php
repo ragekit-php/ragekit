@@ -50,13 +50,17 @@ final class ClassScannerTest extends TestCase
         self::assertTrue($layout->isWindow);
         self::assertFalse($layout->isScreen);
         self::assertSame('Fix\TitleBarContext', $layout->context);
-        self::assertSame(['return' => 'string', 'params' => [], 'required' => 0], $layout->contextMembers['title']);
-        self::assertSame(['return' => 'void', 'params' => ['string'], 'required' => 0], $layout->contextMembers['refresh']);
+        self::assertSame(['return' => 'string', 'params' => [], 'names' => [], 'required' => 0], $layout->contextMembers['title']);
+        self::assertSame(['return' => 'void', 'params' => ['string'], 'names' => ['why'], 'required' => 0], $layout->contextMembers['refresh']);
         self::assertSame(['query' => 'string', 'maximized' => 'bool'], $layout->props);
         self::assertSame([], $layout->handlers['minimize']);
         self::assertSame([], $layout->handlers['toggleMaximize']);
         self::assertSame([], $layout->handlers['close']);
         self::assertSame([], $layout->handlers['search']);
+        // Every public method's signature, for methods shown with literal arguments.
+        self::assertSame(['return' => 'void', 'params' => [], 'names' => [], 'required' => 0], $layout->methods['search']);
+        $home = $this->layouts()['Fix\HomeScreen'];
+        self::assertSame(['return' => 'void', 'params' => ['string'], 'names' => ['why'], 'required' => 0], $home->methods['refresh']);
         // The navigator's back button: onClick="back", @if (canGoBack()).
         self::assertSame([], $layout->handlers['back']);
         self::assertSame('bool', $layout->computed['canGoBack']);
@@ -268,6 +272,7 @@ final class ClassScannerTest extends TestCase
         self::assertTrue($devices->ofFound);
         self::assertSame(['name' => 'string', 'battery' => 'float', 'tags' => 'list'], $devices->props);
         self::assertSame(['label' => 'string'], $devices->computed);
+        self::assertSame(['return' => 'void', 'params' => ['string'], 'names' => ['n'], 'required' => 1], $devices->methods['rename'], 'the item\'s methods with parameters too');
         self::assertFalse($devices->isScreen);
         self::assertArrayNotHasKey('App\Device', $classes);
     }

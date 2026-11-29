@@ -27,8 +27,14 @@ final class ExpressionCompilerTest extends TestCase
         $class = new ClassInfo('Demo\S', 'S', '/S.php', true, '/S.rk',
             props: ['count' => 'int', 'name' => 'string', 'ok' => 'bool', 'items' => 'list', 'ratio' => 'float'],
             computed: ['label' => 'string', 'total' => 'int', 'go' => 'void'],
-            handlers: ['label' => [], 'total' => [], 'go' => []],
-            constants: ['LIMIT' => 8, 'TITLE' => 'Hi']);
+            handlers: ['label' => [], 'total' => [], 'go' => [], 'running' => ['string'], 'summary' => ['int', 'bool'], 'scale' => ['float']],
+            constants: ['LIMIT' => 8, 'TITLE' => 'Hi'],
+            requiredParams: ['label' => 0, 'total' => 0, 'go' => 0, 'running' => 1, 'summary' => 1, 'scale' => 1],
+            methods: [
+                'running' => ['return' => 'string', 'params' => ['string'], 'names' => ['env'], 'required' => 1],
+                'summary' => ['return' => 'string', 'params' => ['int', 'bool'], 'names' => ['limit', 'short'], 'required' => 1],
+                'scale' => ['return' => 'float', 'params' => ['float'], 'names' => ['by'], 'required' => 1],
+            ]);
         $this->model = new ScreenModel($class);
         $this->scope = (new Scope($class, $this->model))->with('item', new Ref('string', 'item'))->with('i', new Ref('int', 'i'));
         $this->compiler = new ExpressionCompiler(new ValueCompiler());
@@ -97,6 +103,33 @@ final class ExpressionCompilerTest extends TestCase
         self::assertSame('"a \"b\""', $this->compiler->compileText('a "b"', $this->scope, $this->at));
     }
 
+    public function testMethodsWithLiteralArguments(): void
+    {
+        $staging = $this->c("running('staging')");
+        $production = $this->c("running('production')");
+        self::assertSame('string', $staging->type);
+        self::assertNotSame($staging->slint, $production->slint, 'one binding per argument list');
+        self::assertSame($staging->slint, $this->c("running('staging')")->slint, 'the same call twice is one binding');
+        $binding = $this->model->bindings['screen:method:running(["staging"])'];
+        self::assertSame('running', $binding->name);
+        self::assertSame(['staging'], $binding->args);
+        self::assertSame('string', $this->c('$this->summary(2)')->type);
+        self::assertSame([2, false], $this->bindArgs('summary(2, false)'));
+        self::assertSame([-3], $this->bindArgs('summary(-3)'));
+        self::assertSame([2.0], $this->bindArgs('scale(2)'), 'an int literal for a float parameter becomes a float');
+        self::assertSame([1.5], $this->bindArgs('scale(1.5)'));
+    }
+
+    /** @return list<string|int|float|bool> the arguments of the binding $php adds */
+    private function bindArgs(string $php): array
+    {
+        $before = array_keys($this->model->bindings);
+        $this->c($php);
+        $added = array_values(array_diff(array_keys($this->model->bindings), $before));
+        self::assertCount(1, $added, $php);
+        return $this->model->bindings[$added[0]]->args;
+    }
+
     /** @return iterable<string, array{0: string, 1: string}> */
     public static function errors(): iterable
     {
@@ -106,7 +139,14 @@ final class ExpressionCompilerTest extends TestCase
         yield 'string plus' => ["\$name + 'x'", 'S.rk:7: + needs numbers; join text with .'];
         yield 'unknown' => ['$nope', "S.rk:7: 'nope' is not a property, method or constant of S"];
         yield 'method as var' => ['$label', "S.rk:7: label is a method: write label()"];
-        yield 'method args' => ['label(1)', "S.rk:7: label(): methods shown in templates can't take arguments"];
+        yield 'method args' => ['label(1)', 'S.rk:7: label() takes 0 argument(s), the template passes 1'];
+        yield 'non-literal argument' => ['running($name)', 'S.rk:7: running(): templates pass only literal arguments (strings, numbers, true/false)'];
+        yield 'expression argument' => ["running('a' . 'b')", 'S.rk:7: running(): templates pass only literal arguments (strings, numbers, true/false)'];
+        yield 'missing argument' => ['running()', "S.rk:7: 'running()' takes arguments; templates can only show methods without required parameters"];
+        yield 'too many arguments' => ["running('a', 'b')", 'S.rk:7: running() takes 1 argument(s), the template passes 2'];
+        yield 'wrong argument type' => ['running(1)', 'S.rk:7: running(): argument 1 is 1, the parameter $env is a string'];
+        yield 'bool for an int' => ['summary(true)', 'S.rk:7: summary(): argument 1 is true, the parameter $limit is an int'];
+        yield 'text for a bool' => ["summary(1, 'yes')", "S.rk:7: summary(): argument 2 is the text 'yes', the parameter \$short is a bool"];
         yield 'void method' => ['go()', "S.rk:7: 'go()' returns void"];
         yield 'mod float' => ['$ratio % 2', 'S.rk:7: % needs whole numbers'];
         yield 'array' => ["['a']", "S.rk:7: arrays are only allowed in @style([...])"];

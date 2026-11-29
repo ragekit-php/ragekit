@@ -141,6 +141,57 @@ final class DevAppTest extends TestCase
         self::assertSame(0, proc_close($proc), $stderr);
     }
 
+    /** Methods shown with literal arguments: each binding calls the method with its own. */
+    public function testMethodArgumentsOverTheProtocol(): void
+    {
+        $dir = sys_get_temp_dir() . '/rk-devargs-' . uniqid();
+        mkdir($dir);
+        file_put_contents("$dir/screens.json", json_encode(['windows' => [[
+            'name' => 'rk-screens', 'window' => null, 'frameless' => false, 'values' => [], 'actions' => [],
+            'pages' => [[
+                'class' => 'App\\Tunnels', 'name' => 'Tunnels', 'page' => 0, 'actions' => [],
+                'values' => [
+                    ['id' => 1, 'owner' => 'screen', 'source' => 'method', 'name' => 'running', 'type' => 'string', 'args' => ['staging']],
+                    ['id' => 2, 'owner' => 'screen', 'source' => 'method', 'name' => 'running', 'type' => 'string', 'args' => ['production']],
+                    ['id' => 3, 'owner' => 'screen', 'source' => 'property', 'name' => 'tunnels', 'type' => 'rows', 'row' => ['item' => 'App\\Tunnel', 'fields' => [
+                        ['member' => 'label', 'source' => 'method', 'type' => 'string', 'name' => 'f0', 'args' => [true]],
+                        ['member' => 'label', 'source' => 'method', 'type' => 'string', 'name' => 'f1', 'args' => [false]],
+                    ]]],
+                ],
+            ]],
+        ]]]));
+        file_put_contents("$dir/Tunnels.php", "<?php\nnamespace App;\n"
+            . "final class Tunnel { public function __construct(public string \$name = '') {} public function label(bool \$short): string { return \$short ? \$this->name : \"Tunnel \$this->name\"; } }\n"
+            . "final class TunnelList extends \\RageKit\\Collection { public const OF = Tunnel::class; }\n"
+            . "final class Tunnels extends \\RageKit\\Screen { public TunnelList \$tunnels;\n"
+            . "    public function __construct() { \$this->tunnels = new TunnelList([new Tunnel('a')]); }\n"
+            . "    public function running(string \$env): string { return \$env === 'staging' ? 'staging: up' : \"\$env: down\"; } }\n"
+            . "final class TunnelsApp extends \\RageKit\\App {\n"
+            . "    protected function firstScreen(): \\RageKit\\Screen { return new Tunnels(); }\n"
+            . "    protected function title(): string { return 'T'; }\n"
+            . "}\n");
+        file_put_contents("$dir/main.php", "<?php\nfunction main(): void { (new App\\TunnelsApp())->run(); }\n");
+        $root = dirname(__DIR__, 2);
+        $runtime = "$root/src/Slint/Dev";
+        $php = [...glob("$runtime/*.php"), "$root/src/App.php", "$root/src/Backend.php", "$root/src/Component.php", "$root/src/Screen.php", "$root/src/Window.php", "$root/src/Navigator.php", "$root/src/Store.php", "$root/src/RootStore.php", "$root/src/Collection.php", "$root/src/Events.php", "$root/src/Timer.php", "$root/src/Links.php", "$root/src/LocalTime.php", "$root/src/Clipboard.php", "$root/src/Modules.php", "$root/src/ModuleUnavailable.php", "$root/src/Slint/SlintBackend.php", "$root/src/Slint/SlintWindow.php", "$root/src/Slint/ImageValue.php", "$root/src/Slint/RowsValue.php", "$root/src/Slint/Images.php", "$root/src/Slint/backend.php", "$dir/Tunnels.php", "$dir/main.php"];
+        Bootstrap::write("$dir/boot.php", $php, ["$runtime/functions.php", "$root/src/Slint/backend.php", "$dir/main.php"]);
+
+        [$proc, $pipes, $read, $shell] = $this->start($dir, restart: false);
+        self::assertSame('open', $read()[0]);
+        fwrite($shell, Protocol::encode('opened', '1'));
+        self::assertSame(['set-int', '1', 'rk-page', '0'], $read());
+        self::assertSame(['set-string', '1', 'p1', 'staging: up'], $read());
+        self::assertSame(['set-string', '1', 'p2', 'production: down'], $read());
+        self::assertSame(['set-rows', '1', 'p3', 'struct', '1', '2', 's', 's', 'a', 'Tunnel a'], $read());
+        self::assertSame(['run'], $read());
+        fwrite($shell, Protocol::encode('event', '1', '0', ''));
+        self::assertSame(['close', '1'], $read());
+        self::assertSame(['quit'], $read());
+        fclose($shell);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        self::assertSame(0, proc_close($proc), $stderr);
+    }
+
     /** @return array{0: resource, 1: array<int, resource>, 2: \Closure(): list<string>, 3: resource} */
     private function start(string $dir, bool $restart): array
     {

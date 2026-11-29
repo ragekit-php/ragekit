@@ -33,7 +33,12 @@ final class CollectionCompileTest extends TestCase
         $short = substr($name, strrpos($name, '\\') + 1);
         return new ClassInfo($name, $short, "$this->dir/$short.php", false, '', isCollection: true, of: $of, ofFound: $found,
             props: $found ? ['name' => 'string', 'image' => 'string', 'battery' => 'float', 'online' => 'bool', 'count' => 'int', 'tags' => 'list', 'nick' => '?string'] : [],
-            computed: $found ? ['label' => 'string', 'rename' => 'void'] : []);
+            computed: $found ? ['label' => 'string', 'rename' => 'void'] : [],
+            methods: $found ? [
+                'label' => ['return' => 'string', 'params' => [], 'names' => [], 'required' => 0],
+                'rename' => ['return' => 'void', 'params' => [], 'names' => [], 'required' => 0],
+                'title' => ['return' => 'string', 'params' => ['bool'], 'names' => ['short'], 'required' => 1],
+            ] : []);
     }
 
     /** @param array<string, string> $props */
@@ -112,6 +117,19 @@ final class CollectionCompileTest extends TestCase
         self::assertSame(['label', 'method', 'string', 'f0'], [$field->member, $field->source, $field->type, $field->name]);
     }
 
+    /** $item->member(literal, …): a row field per argument list, read with those arguments. */
+    public function testMemberMethodWithLiteralArguments(): void
+    {
+        $body = "<VStack>\n<Label text=\"{{ \$d->title(true) }}\" />\n<Label text=\"{{ \$d->title(false) }}\" />\n<Label text=\"{{ \$d->title(true) }}\" />\n</VStack>";
+        $out = $this->compile([$this->collection(), $this->screen($this->loop($body))], slint: true);
+        $fields = $out->windows[0]->pages[0]->bindings['screen:property:devices']->row->fields();
+        self::assertSame([['title', [true]], ['title', [false]]], array_map(fn($f) => [$f->member, $f->args], $fields));
+        $php = BinderEmitter::emit($out->windows, $out->rootStore);
+        self::assertStringContainsString('(string) $item->title(true), (string) $item->title(false)', $php);
+        $json = json_decode(ScreensJson::emit($out->windows), true);
+        self::assertSame([true], $json['windows'][0]['pages'][0]['values'][0]['row']['fields'][0]['args']);
+    }
+
     public function testMemberInConditionAndHandler(): void
     {
         $body = "<VStack>\n@if (\$d->online)\n<Label text=\"on\" />\n@endif\n<Button text=\"Pick\" onClick=\"pick(\$d->name)\" />\n</VStack>";
@@ -180,7 +198,10 @@ final class CollectionCompileTest extends TestCase
     {
         $c = $this->collection();
         $this->fails("\$d->nmae: Device has no public property or method 'nmae' (it has: name, image, battery, online, count, tags, nick, label(), rename())", [$c, $this->screen($this->loop('<Label text="{{ $d->nmae }}" />'))]);
-        $this->fails("\$d->label(): methods shown in templates can't take arguments", [$c, $this->screen($this->loop('<Label text="{{ $d->label(1) }}" />'))]);
+        $this->fails('$d->label() takes 0 argument(s), the template passes 1', [$c, $this->screen($this->loop('<Label text="{{ $d->label(1) }}" />'))]);
+        $this->fails('$d->title(): templates pass only literal arguments (strings, numbers, true/false)', [$c, $this->screen($this->loop('<Label text="{{ $d->title($d->online) }}" />'))]);
+        $this->fails('$d->title(): argument 1 is 1, the parameter $short is a bool', [$c, $this->screen($this->loop('<Label text="{{ $d->title(1) }}" />'))]);
+        $this->fails("'\$d->title()' takes arguments; templates can only show methods without required parameters", [$c, $this->screen($this->loop('<Label text="{{ $d->title() }}" />'))]);
         $this->fails('$d->label is a method: write $d->label()', [$c, $this->screen($this->loop('<Label text="{{ $d->label }}" />'))]);
         $this->fails('$d->name is a property: write $d->name', [$c, $this->screen($this->loop('<Label text="{{ $d->name() }}" />'))]);
         $this->fails('$d->tags is a list; show its items with @foreach', [$c, $this->screen($this->loop('<Label text="{{ $d->tags }}" />'))]);

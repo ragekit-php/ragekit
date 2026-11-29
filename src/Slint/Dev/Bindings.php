@@ -93,7 +93,7 @@ final class Bindings
             if ($object === null) {
                 return [];
             }
-            $read = $value['source'] === 'method' ? $object->{$name}() : $object->{$name};
+            $read = $value['source'] === 'method' ? $object->{$name}(...($value['args'] ?? [])) : $object->{$name};
             $values[$value['id']] = match ($value['type']) {
                 'list' => array_map('strval', array_values((array) $read)),
                 'image' => new \RageKit\Slint\ImageValue((string) $read),
@@ -116,7 +116,7 @@ final class Bindings
             }
             $cells = [];
             foreach ($row['fields'] as $field) {
-                $read = $field['source'] === 'method' ? $item->{$field['member']}() : $item->{$field['member']};
+                $read = $field['source'] === 'method' ? $item->{$field['member']}(...($field['args'] ?? [])) : $item->{$field['member']};
                 $cells[] = match ($field['type']) {
                     'image' => new \RageKit\Slint\ImageValue((string) $read),
                     'strings' => \RageKit\Slint\RowsValue::strings((array) $read),

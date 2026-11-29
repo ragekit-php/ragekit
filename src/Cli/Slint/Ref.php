@@ -7,7 +7,7 @@ namespace RageKit\Cli\Slint;
 /**
  * A {name} resolved to a Slint expression of a known type. 'rows' (a collection) and 'row' (one
  * of its @foreach items) carry their RowType. $origin is what a bound list or collection reads
- * ([source, name, owner]); a @foreach item over a bound list keeps its list's $origin and the
+ * ([source, name, owner, a method's literal arguments]); a @foreach item over a bound list keeps its list's $origin and the
  * loop's $index variable.
  */
 final class Ref

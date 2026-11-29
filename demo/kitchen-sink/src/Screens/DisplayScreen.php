@@ -11,4 +11,10 @@ final class DisplayScreen extends Page
     {
         return 'templates/Screens/Display.rk';
     }
+
+    /** Shown with literal arguments in the template: {{ files(1) }}, {{ files(3) }}. */
+    public function files(int $count): string
+    {
+        return $count === 1 ? '1 file' : "$count files";
+    }
 }

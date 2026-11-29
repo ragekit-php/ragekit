@@ -149,6 +149,7 @@ What an expression can use:
 | `$name` | a public property (or a `@foreach` variable) |
 | `$device->name`, `$device->label()` | a member of a `@foreach` item from a collection (see below) |
 | `greeting()` or `$this->greeting()` | a public method without required parameters (a computed value) |
+| `running('staging')`, `$store->jobs->count('failed')`, `$job->label(true)` | a public method called with literal arguments |
 | `self::LIMIT` | a class constant |
 | `count($items)` | the number of items in a list |
 | `'text'`, `12`, `1.5`, `true` | literals |
@@ -162,7 +163,13 @@ Expressions are **strict**, so they never quietly mean something different from 
   mix).
 - `/` always gives a decimal (`7 / 2` is `3.5`, `6 / 3` is `2.0`); `%` takes whole numbers.
 - `.` joins text and numbers; joining a bool is an error (use `$on ? 'yes' : 'no'`).
-- Methods shown in templates can't take arguments (handlers can, see [Events](#events)).
+- Methods shown in templates take **literal** arguments only: text, numbers and `true`/`false`
+  (`{{ running('staging') }}`). Each argument must fit its parameter's type (a whole number may go
+  to a `float` parameter, nothing else converts); every different argument list is a value of its
+  own, recomputed like any other. Anything else, like `{{ running($name) }}`, is an error:
+  `running(): templates pass only literal arguments (strings, numbers, true/false)`. To show a
+  value that depends on state, add a method without parameters that reads it. (Handlers take any
+  expression, see [Events](#events).)
 - Not supported: assignments, `??`, `null`, array access (`$x['k']`), other functions.
 
 ```php
@@ -177,6 +184,20 @@ public function greeting(): string
 ```blade
 <Label text="{{ greeting() }}" />
 <Label text="{{ count($items) }} items, {{ count($items) > 0 ? 'ready' : 'empty' }}" />
+```
+
+One method can serve two identical cards:
+
+```php
+public function running(string $env): string
+{
+    return $this->tunnels->isUp($env) ? 'Running' : 'Stopped';
+}
+```
+
+```blade
+<Card title="Staging"><Label text="{{ running('staging') }}" /></Card>
+<Card title="Production"><Label text="{{ running('production') }}" /></Card>
 ```
 
 ### Types

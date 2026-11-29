@@ -49,7 +49,8 @@ final class RagebladeCompilerTest extends TestCase
             props: ['items' => 'list', 'name' => 'string', 'count' => 'int', 'ok' => 'bool', 'sel' => 'string'],
             computed: ['label' => 'string'],
             handlers: ['label' => [], 'pick' => ['string'], 'move' => ['int', 'int'], 'tag' => ['string', 'bool', 'float']],
-            requiredParams: ['pick' => 1, 'move' => 2, 'tag' => 3], constants: $constants);
+            requiredParams: ['pick' => 1, 'move' => 2, 'tag' => 3], constants: $constants,
+            methods: ['running' => ['return' => 'string', 'params' => ['string'], 'names' => ['env'], 'required' => 1]]);
         $kits = KitRegistry::load([self::ROOT . '/kits/material/kit.yml', self::ROOT . '/kits/shadcn/kit.yml'], '/rk');
         return (new SlintCompiler($kits, $kit))->compile(['Demo\S' => $class]);
     }
@@ -100,6 +101,37 @@ final class RagebladeCompilerTest extends TestCase
         $php = BinderEmitter::emit($out->windows);
         self::assertStringContainsString('$s->move((int) self::part($arg, 0), 1);', $php);
         self::assertStringContainsString("\$s->tag(self::part(\$arg, 0), self::part(\$arg, 1) === '1', (float) self::part(\$arg, 2));", $php);
+    }
+
+    /** Review Focus 4: one binding per argument list, shared by every use of the same call. */
+    public function testMethodWithLiteralArguments(): void
+    {
+        $rk = "<VStack>\n<Label text=\"{{ running('staging') }}\" />\n<Label text=\"{{ running('production') }}\" />\n<Label text=\"Again: {{ running('staging') }}\" />\n</VStack>";
+        $out = $this->compileWithSlint($rk);
+        $bindings = $out->windows[0]->pages[0]->bindings;
+        self::assertSame(['screen:method:running(["staging"])', 'screen:method:running(["production"])'], array_keys($bindings));
+        $staging = $bindings['screen:method:running(["staging"])']->slintName();
+        self::assertSame(2, substr_count($out->slint, "root.$staging}"));
+        $php = BinderEmitter::emit($out->windows, $out->rootStore);
+        self::assertStringContainsString("=> \$s->running('staging'),", $php);
+        self::assertStringContainsString("=> \$s->running('production'),", $php);
+    }
+
+    /** Quotes, backslashes and non-ASCII text reach PHP as the same string (var_export form). */
+    public function testLiteralArgumentsRoundTripIntoTheBinder(): void
+    {
+        $rk = "<VStack>\n<Label text=\"{{ running('it\\'s') }}\" />\n<Label text=\"{{ running('a\\\\b') }}\" />\n<Label text='{{ running(\"say \\\"hi\\\"\") }}' />\n<Label text=\"{{ running('café') }}\" />\n</VStack>";
+        $out = $this->compile($rk);
+        $args = array_map(fn($b) => $b->args[0], array_values($out->windows[0]->pages[0]->bindings));
+        self::assertSame(["it's", 'a\\b', 'say "hi"', 'café'], $args);
+        $php = BinderEmitter::emit($out->windows, $out->rootStore);
+        self::assertStringContainsString("\$s->running('it\\'s')", $php);
+        self::assertStringContainsString("\$s->running('a\\\\b')", $php);
+        self::assertStringContainsString("\$s->running('say \"hi\"')", $php);
+        self::assertStringContainsString("\$s->running('café')", $php);
+        file_put_contents("$this->dir/binder.php", $php);
+        exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg("$this->dir/binder.php") . ' 2>&1', $lines, $code);
+        self::assertSame(0, $code, implode("\n", $lines));
     }
 
     public function testOldEachWarns(): void

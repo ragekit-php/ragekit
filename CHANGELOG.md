@@ -16,6 +16,7 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 - `<Text selectable="true">`: drag, double-click and triple-click select, Ctrl+C copies (both kits; not inside a View with a ContextMenu).
 - `ragekit dev` warns when a window's content is wider than the width the app asked for, naming the element and its template line (`…; the widest element is <Label> at templates/Php.rk:42`).
 - An `@if` branch in a `<VStack>`/`<HStack>` may hold several elements (laid out like the stack); `@foreach`, a `<View>`, tabs and accordions still take one.
+- Methods shown in templates take literal arguments: `{{ running('staging') }}`, `{{ $store->jobs->count('failed') }}`, `{{ $job->label(true) }}` (text, numbers, `true`/`false`, checked against the parameter types at build time; one value per argument list).
 
 ### Fixed
 

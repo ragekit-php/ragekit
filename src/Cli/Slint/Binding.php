@@ -9,6 +9,8 @@ namespace RageKit\Cli\Slint;
  * says whose: 'screen' (a page's screen), 'window' (the Window subclass's own, and its toasts) or
  * 'context' (the screen on top, read through the window's context interface). A 'rows' binding
  * (a collection) carries its RowType; an 'images' binding is a list of strings shown as images.
+ * A method shown with literal arguments ({{ running('staging') }}) carries them in $args: one
+ * binding per argument list.
  */
 final class Binding
 {
@@ -20,6 +22,8 @@ final class Binding
         public bool $twoWay = false,
         public readonly string $owner = 'screen',
         public readonly ?RowType $row = null,
+        /** @var list<string|int|float|bool> */
+        public readonly array $args = [],
     ) {
     }
 

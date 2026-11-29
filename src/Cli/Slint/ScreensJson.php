@@ -35,7 +35,7 @@ final class ScreensJson
                 'pages' => $pages,
             ];
         }
-        return json_encode(['windows' => $out], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+        return json_encode(['windows' => $out], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR) . "\n";
     }
 
     /**
@@ -47,10 +47,13 @@ final class ScreensJson
         $values = [];
         foreach ($bindings as $binding) {
             $value = ['id' => $binding->id, 'owner' => $binding->owner, 'source' => $binding->source, 'name' => $binding->name, 'type' => $binding->type];
+            if ($binding->args !== []) {
+                $value['args'] = $binding->args;
+            }
             if ($binding->row !== null) {
                 $value['row'] = [
                     'item' => $binding->row->item,
-                    'fields' => array_map(fn(RowField $f) => ['member' => $f->member, 'source' => $f->source, 'type' => $f->type, 'name' => $f->name], $binding->row->fields()),
+                    'fields' => array_map(fn(RowField $f) => ['member' => $f->member, 'source' => $f->source, 'type' => $f->type, 'name' => $f->name] + ($f->args === [] ? [] : ['args' => $f->args]), $binding->row->fields()),
                 ];
             }
             $values[] = $value;

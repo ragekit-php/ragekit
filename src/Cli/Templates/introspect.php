@@ -144,6 +144,7 @@ function describeCollection(ReflectionClass $class): array
     $found = $of !== '' && class_exists($of);
     $props = [];
     $computed = [];
+    $methods = [];
     if ($found) {
         $item = new ReflectionClass($of);
         foreach ($item->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
@@ -152,7 +153,11 @@ function describeCollection(ReflectionClass $class): array
             }
         }
         foreach ($item->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if (!$method->isStatic() && !str_starts_with($method->getName(), '__') && $method->getNumberOfRequiredParameters() === 0) {
+            if ($method->isStatic() || str_starts_with($method->getName(), '__')) {
+                continue;
+            }
+            $methods[$method->getName()] = signature($method);
+            if ($method->getNumberOfRequiredParameters() === 0) {
                 $computed[$method->getName()] = typeName($method->getReturnType());
             }
         }
@@ -170,6 +175,18 @@ function describeCollection(ReflectionClass $class): array
         'isCollection' => true,
         'of' => $of,
         'ofFound' => $found,
+        'methods' => (object) $methods,
+    ];
+}
+
+/** A method as templates see it: return type, parameter types and names, required count. */
+function signature(ReflectionMethod $method): array
+{
+    return [
+        'return' => typeName($method->getReturnType()),
+        'params' => array_map(fn(ReflectionParameter $p) => typeName($p->getType()), $method->getParameters()),
+        'names' => array_map(fn(ReflectionParameter $p) => $p->getName(), $method->getParameters()),
+        'required' => $method->getNumberOfRequiredParameters(),
     ];
 }
 
@@ -220,12 +237,14 @@ function describe(ReflectionClass $class, string $projectDir, array $sourceDirs)
     }
     $computed = [];
     $handlers = [];
+    $methods = [];
     $required = [];
     foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
         if ($method->isStatic() || str_starts_with($method->getName(), '__') || $inherited($method)) {
             continue;
         }
         $handlers[$method->getName()] = array_map(fn(ReflectionParameter $p) => typeName($p->getType()), $method->getParameters());
+        $methods[$method->getName()] = signature($method);
         $required[$method->getName()] = $method->getNumberOfRequiredParameters();
         if ($method->getNumberOfRequiredParameters() === 0) {
             $computed[$method->getName()] = typeName($method->getReturnType());
@@ -253,11 +272,7 @@ function describe(ReflectionClass $class, string $projectDir, array $sourceDirs)
     $members = [];
     if ($context !== '' && interface_exists($context)) {
         foreach ((new ReflectionClass($context))->getMethods() as $method) {
-            $members[$method->getName()] = [
-                'return' => typeName($method->getReturnType()),
-                'params' => array_map(fn(ReflectionParameter $p) => typeName($p->getType()), $method->getParameters()),
-                'required' => $method->getNumberOfRequiredParameters(),
-            ];
+            $members[$method->getName()] = signature($method);
         }
     }
     $constructor = $class->getConstructor();
@@ -274,6 +289,7 @@ function describe(ReflectionClass $class, string $projectDir, array $sourceDirs)
         'handlers' => (object) $handlers,
         'constants' => (object) $constants,
         'requiredParams' => (object) $required,
+        'methods' => (object) $methods,
         'isWindow' => $isWindow,
         'isRootStore' => $class->isSubclassOf('RageKit\\RootStore'),
         'isStore' => $class->isSubclassOf('RageKit\\Store'),

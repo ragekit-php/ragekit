@@ -37,4 +37,19 @@ final class ScreensJsonTest extends TestCase
             ]],
         ], $json['windows'][0]);
     }
+
+    public function testMethodArguments(): void
+    {
+        $class = new ClassInfo('Demo\\S', 'S', '/x/S.php', true, '/x/S.rk');
+        $model = new ScreenModel($class);
+        $model->bind('method', 'running', 'string', args: ['staging']);
+        $model->bind('method', 'running', 'string', args: ['production']);
+        $model->bind('method', 'running', 'string', args: ['staging']);
+        $json = json_decode(ScreensJson::emit([$model->window]), true);
+        self::assertSame([
+            ['id' => 1, 'owner' => 'screen', 'source' => 'method', 'name' => 'running', 'type' => 'string', 'args' => ['staging']],
+            ['id' => 2, 'owner' => 'screen', 'source' => 'method', 'name' => 'running', 'type' => 'string', 'args' => ['production']],
+        ], $json['windows'][0]['pages'][0]['values']);
+        self::assertStringContainsString('"args": [', ScreensJson::emit([$model->window]));
+    }
 }

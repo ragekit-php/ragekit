@@ -29,7 +29,7 @@ final class StoreCompileTest extends TestCase
     private function root(): ClassInfo
     {
         return new ClassInfo('Demo\AppStore', 'AppStore', "$this->dir/AppStore.php", false, '',
-            props: ['session' => 'Demo\Session', 'settings' => 'Demo\Settings'], isRootStore: true);
+            props: ['session' => 'Demo\Session', 'settings' => 'Demo\Settings', 'jobs' => 'Demo\Jobs'], isRootStore: true);
     }
 
     /** @return list<ClassInfo> */
@@ -40,7 +40,11 @@ final class StoreCompileTest extends TestCase
                 props: ['userName' => 'string', 'roles' => 'list'],
                 computed: ['signedIn' => 'bool', 'signOut' => 'void'],
                 handlers: ['signedIn' => [], 'signOut' => [], 'signIn' => ['string', 'int']],
-                requiredParams: ['signedIn' => 0, 'signOut' => 0, 'signIn' => 1], isStore: true),
+                requiredParams: ['signedIn' => 0, 'signOut' => 0, 'signIn' => 1], isStore: true,
+                methods: ['signIn' => ['return' => 'void', 'params' => ['string', 'int'], 'names' => ['name', 'age'], 'required' => 1]]),
+            new ClassInfo('Demo\Jobs', 'Jobs', "$this->dir/Jobs.php", false, '',
+                handlers: ['count' => ['string']], requiredParams: ['count' => 1], isStore: true,
+                methods: ['count' => ['return' => 'int', 'params' => ['string'], 'names' => ['state'], 'required' => 1]]),
             new ClassInfo('Demo\Settings', 'Settings', "$this->dir/Settings.php", false, '',
                 props: ['darkMode' => 'bool'], isStore: true),
         ];
@@ -101,6 +105,17 @@ final class StoreCompileTest extends TestCase
         self::assertSame('list', $out->windows[0]->bindings['store:property:session.roles']->type);
     }
 
+    public function testStoreMethodWithLiteralArguments(): void
+    {
+        $out = $this->compile([$this->screen("<VStack>\n<Label text=\"{{ \$store->jobs->count('failed') }}\" />\n<Label text=\"{{ \$store->jobs->count('done') }}\" />\n</VStack>")], slint: true);
+        $binding = $out->windows[0]->bindings['store:method:jobs.count(["failed"])'];
+        self::assertSame(['int', ['failed']], [$binding->type, $binding->args]);
+        self::assertArrayHasKey('store:method:jobs.count(["done"])', $out->windows[0]->bindings);
+        $php = BinderEmitter::emit($out->windows, $out->rootStore);
+        self::assertStringContainsString("=> \$r->jobs->count('failed'),", $php);
+        self::assertStringContainsString("=> \$r->jobs->count('done'),", $php);
+    }
+
     public function testStoreHandlerWithArguments(): void
     {
         $out = $this->compile([$this->screen('<Button text="Go" onClick="$store->session->signIn($name, 3)" />')]);
@@ -130,11 +145,13 @@ final class StoreCompileTest extends TestCase
     /** @return iterable<string, array{0: string, 1: string}> */
     public static function errors(): iterable
     {
-        yield 'unknown store' => ['<Label text="{{ $store->cart->total }}" />', "\$store->cart: AppStore has no store 'cart' (its stores: session, settings)"];
+        yield 'unknown store' => ['<Label text="{{ $store->cart->total }}" />', "\$store->cart: AppStore has no store 'cart' (its stores: session, settings, jobs)"];
         yield 'unknown member' => ['<Label text="{{ $store->session->nick }}" />', "\$store->session->nick: 'nick' is not a property or method of Session (it has: userName, roles, signedIn(), signOut(), signIn())"];
         yield 'method without ()' => ['<Label text="{{ $store->session->signedIn ? 1 : 2 }}" />', '$store->session->signedIn is a method: write $store->session->signedIn()'];
         yield 'property with ()' => ['<Label text="{{ $store->session->userName() }}" />', '$store->session->userName is a property: write $store->session->userName'];
-        yield 'shown method with args' => ['<Label text="{{ $store->session->signIn(\'a\') }}" />', "\$store->session->signIn(): methods shown in templates can't take arguments"];
+        yield 'shown void method with args' => ['<Label text="{{ $store->session->signIn(\'a\') }}" />', '$store->session->signIn() returns void; templates can show string, int, float, bool or array (a list of strings)'];
+        yield 'store method, non-literal argument' => ['<Label text="{{ $store->jobs->count($name) }}" />', '$store->jobs->count(): templates pass only literal arguments (strings, numbers, true/false)'];
+        yield 'store method, wrong type' => ['<Label text="{{ $store->jobs->count(2) }}" />', '$store->jobs->count(): argument 1 is 2, the parameter $state is a string'];
         yield 'unknown handler' => ['<Button text="x" onClick="$store->session->nope()" />', "'nope' is not a public method of Session"];
         yield 'two-way method' => ['<Checkbox text="x" checked="{{ $store->session->signedIn() }}" />', ''];
     }

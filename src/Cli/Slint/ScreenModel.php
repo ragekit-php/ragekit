@@ -35,13 +35,14 @@ final class ScreenModel
         $this->window->pages[] = $this;
     }
 
-    public function bind(string $source, string $name, string $type, string $owner = 'screen', ?RowType $row = null): Binding
+    /** @param list<string|int|float|bool> $args a method's literal arguments (part of the key) */
+    public function bind(string $source, string $name, string $type, string $owner = 'screen', ?RowType $row = null, array $args = []): Binding
     {
         if ($owner !== 'screen') {
-            return $this->window->bind($source, $name, $type, $owner, $row);
+            return $this->window->bind($source, $name, $type, $owner, $row, $args);
         }
-        $key = "$owner:$source:$name" . (in_array($type, ['image', 'images'], true) ? ":$type" : '');
-        return $this->bindings[$key] ??= new Binding($this->window->nextBindingId(), $source, $name, $type, false, $owner, $row);
+        $key = "$owner:$source:$name" . LiteralArgs::key($args) . (in_array($type, ['image', 'images'], true) ? ":$type" : '');
+        return $this->bindings[$key] ??= new Binding($this->window->nextBindingId(), $source, $name, $type, false, $owner, $row, $args);
     }
 
     /**

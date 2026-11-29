@@ -13,7 +13,8 @@ use RageKit\Cli\Templates\TemplateException;
  * Rageblade expressions → typed Slint expressions. A strict PHP subset: conditions must be bools,
  * == means === between values of one type (int and float may mix), / gives a float, % takes whole
  * numbers, and . joins text and numbers. Values come from the component like {name} always did
- * (bound properties and computed methods), so they update when the state changes.
+ * (bound properties and computed methods), so they update when the state changes. A method may be
+ * called with literal arguments (running('staging')): a binding per argument list.
  */
 final class ExpressionCompiler
 {
@@ -42,16 +43,10 @@ final class ExpressionCompiler
             case 'member':
                 return $this->member($node, $scope, $at);
             case 'context':
-                if ($node->children !== []) {
-                    throw TemplateException::at($at, "\$context->{$node->value}(): methods shown in templates can't take arguments");
-                }
-                return $this->values->resolve('context.' . $node->value, $scope, $at);
+                return $this->values->contextValue((string) $node->value, $node->children, $scope, $at);
             case 'store':
                 [$store, $member, $call] = $node->value;
-                if ($node->children !== []) {
-                    throw TemplateException::at($at, "\$store->$store->$member(): methods shown in templates can't take arguments");
-                }
-                return $this->values->storeValue($store, $member, $call, $scope, $at);
+                return $this->values->storeValue($store, $member, $call, $scope, $at, $node->children);
             case 'assets':
                 throw TemplateException::at($at, "\$assets->{$node->value[0]}->{$node->value[1]} is an image; use it in an image attribute like source=");
             case 'not':
@@ -135,14 +130,11 @@ final class ExpressionCompiler
         if ($item === null || $item->type !== 'row' || $item->row === null) {
             throw TemplateException::at($at, "\$$var is not an object; ->member works on @foreach items of a collection");
         }
-        if ($node->children !== []) {
-            throw TemplateException::at($at, "\$$var->$member(): methods shown in templates can't take arguments");
-        }
-        $field = $item->row->field($var, $member, $call, false, $at);
+        $field = $item->row->field($var, $member, $call, false, $at, $node->children);
         if ($field->type === 'strings') {
             // An array member: a list a @foreach inside the row's goes over; its items can be shown
             // as images too (ValueCompiler::image() asks the row for an 'images' field by origin).
-            return new Ref('list', "$var.{$field->name}", 'string', origin: ['row', $var, $member, $call, $item->row]);
+            return new Ref('list', "$var.{$field->name}", 'string', origin: ['row', $var, $member, $call, $item->row, $node->children]);
         }
         return new Ref($field->type, "$var.{$field->name}");
     }
@@ -169,11 +161,11 @@ final class ExpressionCompiler
             }
             return new Ref('int', $list->slint . '.length');
         }
-        if ($node->children !== []) {
-            throw TemplateException::at($at, "$name(): methods shown in templates can't take arguments");
-        }
         if (isset($class->props[$name]) && !isset($class->handlers[$name])) {
             throw TemplateException::at($at, "$name is a property: write \$$name");
+        }
+        if ($node->children !== []) {
+            return $this->values->methodValue($name, $node->children, $scope, $at);
         }
         return $this->values->resolve($name, $scope, $at);
     }

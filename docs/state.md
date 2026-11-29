@@ -104,8 +104,8 @@ Templates of screens and windows read the stores as `$store->name->member`, the 
 ```
 
 - **Values:** `{{ $store->session->userName }}`, and methods without required parameters,
-  `{{ $store->session->signedIn() }}`, in text, `@if`, `@foreach`, `@style` conditions and
-  attributes, like a screen's own.
+  `{{ $store->session->signedIn() }}`, or with literal arguments, `{{ $store->jobs->count('failed') }}`,
+  in text, `@if`, `@foreach`, `@style` conditions and attributes, like a screen's own.
 - **Handlers:** `onClick="$store->session->signIn($name)"` calls the store's method; arguments work
   as in any handler.
 - **Lists of objects:** a store member that is a collection (`public Devices $devices;`, see

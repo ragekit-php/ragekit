@@ -73,7 +73,7 @@ final class BinderEmitter
         foreach ($bindings as $binding) {
             $owners[] = $binding->owner;
             $member = self::member($binding->owner, $binding->name);
-            $read = $binding->source === 'method' ? "$member()" : $member;
+            $read = $binding->source === 'method' ? "$member(" . LiteralArgs::php($binding->args) . ')' : $member;
             if ($binding->type === 'list') {
                 $read = "self::strings($read)";
             }
@@ -126,7 +126,7 @@ final class BinderEmitter
     {
         $cells = [];
         foreach ($row->fields() as $field) {
-            $read = '$item->' . $field->member . ($field->source === 'method' ? '()' : '');
+            $read = '$item->' . $field->member . ($field->source === 'method' ? '(' . LiteralArgs::php($field->args) . ')' : '');
             $cells[] = match ($field->type) {
                 'image' => "new \\RageKit\\Slint\\ImageValue((string) $read)",
                 'strings' => "\\RageKit\\Slint\\RowsValue::strings($read)",

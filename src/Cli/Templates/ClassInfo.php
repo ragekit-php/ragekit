@@ -31,6 +31,9 @@ final class ClassInfo
      * @param string                     $of        $isCollection: the OF constant (the item class; '' if unset);
      *                                              props/computed are then the item class's members,
      *                                              $ofFound whether that class exists
+     * @param array<string, array{return: string, params: list<string>, names: list<string>, required: int}> $methods
+     *                                              every public method (for a collection: the item's), so
+     *                                              templates can show methods called with literal arguments
      */
     public function __construct(
         public readonly string $name,
@@ -58,7 +61,26 @@ final class ClassInfo
         public readonly bool $isCollection = false,
         public readonly string $of = '',
         public readonly bool $ofFound = false,
+        public readonly array $methods = [],
     ) {
+    }
+
+    /**
+     * Public method $name's signature, or null when there is none. Rows written without $methods
+     * (older introspection, tests) are rebuilt from handlers/computed; parameter names are then unknown.
+     *
+     * @return array{return: string, params: list<string>, names: list<string>, required: int}|null
+     */
+    public function method(string $name): ?array
+    {
+        if (isset($this->methods[$name])) {
+            return $this->methods[$name];
+        }
+        if (!isset($this->handlers[$name]) && !isset($this->computed[$name])) {
+            return null;
+        }
+        $params = $this->handlers[$name] ?? [];
+        return ['return' => $this->computed[$name] ?? 'mixed', 'params' => $params, 'names' => [], 'required' => $this->requiredParams[$name] ?? (isset($this->computed[$name]) ? 0 : count($params))];
     }
 
     /** @param array<string, mixed> $row */
@@ -90,6 +112,7 @@ final class ClassInfo
             (bool) ($row['isCollection'] ?? false),
             (string) ($row['of'] ?? ''),
             (bool) ($row['ofFound'] ?? false),
+            (array) ($row['methods'] ?? []),
         );
     }
 }
