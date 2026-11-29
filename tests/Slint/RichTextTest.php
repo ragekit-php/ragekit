@@ -89,6 +89,14 @@ final class RichTextTest extends TestCase
         $this->compile('<VStack><View><Text selectable="true">{{ $body }}</Text><ContextMenu><MenuItem text="Copy" onClick="open(\'x\')" /></ContextMenu></View></VStack>', $kit);
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
+    public function testSelectableMustBeALiteral(string $kit): void
+    {
+        $this->expectException(TemplateException::class);
+        $this->expectExceptionMessage('selectable takes true or false, not a binding');
+        $this->compile('<VStack><Text selectable="{{ $body }}">x</Text></VStack>', $kit);
+    }
+
     public function testEmojiRepeatsTheNativeImages(): void
     {
         $slint = $this->compile('<VStack><Emoji text="{{ $body }}" size="32" /></VStack>')->slint;

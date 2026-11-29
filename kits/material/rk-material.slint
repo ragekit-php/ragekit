@@ -785,6 +785,7 @@ export component RkText {
                     if root.text != "" && (root.markdown || root.selectable) : StyledText {
                         text: root.styled;
                         selectable: root.selectable;
+                        default-font-family: root.variant == "code" ? "JetBrains Mono" : "";
                         default-color: root.color;
                         default-font-size: root.font-size;
                         link-color: root.link-color;

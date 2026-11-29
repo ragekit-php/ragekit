@@ -802,6 +802,10 @@ selection is also the primary selection (middle-click paste). It combines with `
 `<View>` that has a `<ContextMenu>` (a build error): put a Copy item in the menu instead and call
 `Clipboard::copy($text)` from its handler.
 
+Selectable text is drawn with the regular weight and without italics (Slint's `StyledText` can't
+set them yet), so headings lose their weight and blockquotes their slant. `selectable` must be
+`true` or `false`, not a binding.
+
 #### Formatted text (markdown)
 
 ```blade

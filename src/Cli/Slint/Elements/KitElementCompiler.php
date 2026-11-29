@@ -39,6 +39,9 @@ final class KitElementCompiler implements ElementCompiler
     public function compile(Element $element, Scope $scope, string $axis): string
     {
         [$kit, $spec] = $this->elementSpec($element);
+        if (isset($spec->props['selectable'], $element->attributes['selectable']) && !in_array(trim($element->attributes['selectable']), ['true', 'false'], true)) {
+            throw new TemplateException($element->file, $element->line, 'selectable takes true or false, not a binding');
+        }
         $hasImage = ($spec->props['source'] ?? null)?->type === 'image';
         $this->context->checkAttributes($element, [...array_keys($spec->props), ...array_keys($spec->events), 'grow', 'when', 'each',
             ...($hasImage ? ['fallback'] : []), ...($spec->focus !== null ? ['ref'] : [])], styled: true);
