@@ -134,7 +134,13 @@ final class ControlFlowCompiler implements ElementCompiler
                 // In a stack a branch may hold several elements: an implicit stack like the parent
                 // around them (compiled by StackCompiler, so a growing one stretches it, and it grows).
                 $attributes = ['rk-implicit' => 'true'] + (isset($stack->attributes['padded']) ? ['padded' => $stack->attributes['padded']] : []);
-                $body = [new Element($stack->tag, null, $attributes, $body, $branch->line, $branch->file)];
+                $gap = $this->context->resolved($stack)?->layout['spacing'] ?? null;
+                if ($gap !== null) {
+                    $attributes['rk-gap'] = $gap;
+                }
+                // A <WindowDrag> is an HStack here: the wrapper must not become a drag region of its own.
+                $tag = $stack->tag === 'WindowDrag' ? 'HStack' : $stack->tag;
+                $body = [new Element($tag, null, $attributes, $body, $branch->line, $branch->file)];
             }
             if (count($body) !== 1) {
                 throw new OneChildRequired($element, 'each @if branch');

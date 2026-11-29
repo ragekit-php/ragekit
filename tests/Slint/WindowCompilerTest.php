@@ -241,6 +241,14 @@ final class WindowCompilerTest extends TestCase
         $this->compile([$this->screen('<Label text="y" />', window: 'Fix\Missing')]);
     }
 
+    public function testSeveralElementsInAWindowDragBranchAreNotANestedDragRegion(): void
+    {
+        $frame = $this->frame("<VStack><WindowDrag>\n@if (\$maximized)\n<Label text=\"a\" />\n<Label text=\"b\" />\n@endif\n</WindowDrag><Content /></VStack>");
+        $out = $this->compile([$frame, $this->screen('<Label text="y" />')]);
+        self::assertSame(1, substr_count($out->slint, 'root.rk-window("move-start");'), 'one drag region');
+        self::assertMatchesRegularExpression('/if root\.p\d+ : HorizontalLayout \{\s+spacing: 8px;/', $out->slint);
+    }
+
     public function testEmittersForFramedScreen(): void
     {
         $out = $this->compile([

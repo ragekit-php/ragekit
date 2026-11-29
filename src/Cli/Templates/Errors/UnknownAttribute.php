@@ -13,6 +13,6 @@ final class UnknownAttribute extends TemplateException
     /** @param list<string> $allowed */
     public function __construct(Element $element, string $name, array $allowed)
     {
-        parent::__construct($element->file, $element->line, "<{$element->tag}> has no attribute '$name' (allowed: " . implode(', ', $allowed) . ')');
+        parent::__construct($element->file, $element->line, "<{$element->tag}> has no attribute '$name' (allowed: " . implode(', ', array_filter($allowed, fn(string $a) => !str_starts_with($a, 'rk-'))) . ')');
     }
 }

@@ -84,7 +84,7 @@ was playing stops. Load such things lazily (on first use) and they come back whe
   long one-line `<Label>` can widen it past the width the app asked for (`App::width()` or
   `open()`'s). Dev mode compares the two after each change and says which element it is, once per
   window and element:
-  `ragekit dev: RageKit · kitchen sink's content needs 1538 px but the window is 900 px wide; the widest element is <Label> at templates/Screens/Inputs.rk:3`.
+  `ragekit dev: RageKit · kitchen sink's content needs 1538 px but the window is 900 px wide; the widest element is <Label> at templates/Screens/Profile.rk:7`.
   The named element is the innermost kit element that alone needs the extra width (a Label rather
   than the Card around it); when none does, the outermost widest one. Release builds don't check.
 

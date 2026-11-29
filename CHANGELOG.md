@@ -18,7 +18,7 @@ layout surprises, and a runtime cheat sheet. To update: `composer require rageki
 rebuild. Two things to check:
 
 - **A ScrollView no longer scrolls on a mouse drag** (the drag is left for selecting text); the wheel,
-  the scrollbar, the keyboard and touch still scroll. If your app relied on dragging with the mouse, offer
+  the scrollbar and touch still scroll, and so does the keyboard with `keys="true"`. If your app relied on dragging with the mouse, offer
   the scrollbar or buttons instead.
 - **Ejected and custom kits:** a kit's Label now takes `overflow-mode`, `max-lines` and `selectable`, and
   `kit.yml` may name a `selectable-component`; Entry takes `placeholder`, `password` and `readonly`,
@@ -38,7 +38,7 @@ rebuild. Two things to check:
 
 ### Changed
 
-- Apps no longer scroll on a mouse drag in a ScrollView (the wheel, the scrollbar, the keyboard and touch still do).
+- Apps no longer scroll on a mouse drag in a ScrollView (the wheel, the scrollbar and touch still do, and so does the keyboard with `keys="true"`).
 
 ### Fixed
 

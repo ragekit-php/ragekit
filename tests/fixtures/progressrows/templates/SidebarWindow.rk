@@ -5,7 +5,7 @@
         </WindowDrag>
         @foreach ($tasks as $task)
             <Card>
-                <Label text="{{ $task->label() }}" />
+                <Label text="{{ $task->ratio('of') }}" />
                 @if ($task->running)
                     <Progress value="{{ $task->progress }}" />
                 @endif

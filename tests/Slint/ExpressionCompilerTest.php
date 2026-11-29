@@ -142,7 +142,7 @@ final class ExpressionCompilerTest extends TestCase
         yield 'method args' => ['label(1)', 'S.rk:7: label() takes 0 argument(s), the template passes 1'];
         yield 'non-literal argument' => ['running($name)', 'S.rk:7: running(): templates pass only literal arguments (strings, numbers, true/false)'];
         yield 'expression argument' => ["running('a' . 'b')", 'S.rk:7: running(): templates pass only literal arguments (strings, numbers, true/false)'];
-        yield 'missing argument' => ['running()', "S.rk:7: 'running()' takes arguments; templates can only show methods without required parameters"];
+        yield 'missing argument' => ['running()', "S.rk:7: 'running()' takes arguments; pass them as literals, e.g. {{ running('text') }}"];
         yield 'too many arguments' => ["running('a', 'b')", 'S.rk:7: running() takes 1 argument(s), the template passes 2'];
         yield 'wrong argument type' => ['running(1)', 'S.rk:7: running(): argument 1 is 1, the parameter $env is a string'];
         yield 'bool for an int' => ['summary(true)', 'S.rk:7: summary(): argument 1 is true, the parameter $limit is an int'];

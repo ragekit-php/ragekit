@@ -17,4 +17,10 @@ final class DisplayScreen extends Page
     {
         return $count === 1 ? '1 file' : "$count files";
     }
+
+    /** A literal string argument: {{ plural('file', 3) }}. */
+    public function plural(string $word, int $count): string
+    {
+        return $count === 1 ? "1 $word" : "$count {$word}s";
+    }
 }

@@ -368,7 +368,7 @@ shown is skipped.
 - Each `@foreach` body holds **one element** (or one directive: a filter like `@foreach` → `@if` →
   element works); wrap several elements in a `<View>` or `<VStack>`. An `@if` branch straight in a
   `<VStack>`/`<HStack>` may hold several elements: they are laid out like that stack (same
-  direction, gap and `padded`); anywhere else (a `<View>`, a tab) wrap them as well.
+  direction, gap (also one set with `@style`) and `padded`); anywhere else (a `<View>`, a tab) wrap them as well.
 - Inside a `<View>`, an absolutely positioned element may sit in an `@if` or `@foreach` (a badge
   shown only sometimes); all elements of that `@if`/`@foreach` must then be absolute.
 - `@if` conditions must be bools.
@@ -839,7 +839,8 @@ set them yet), so headings lose their weight and blockquotes their slant. `selec
 
 A `<Label selectable="true">` works the same way (same limits: no ContextMenu parent, no binding; size
 and colour carry over, but a `title`/`display` Label loses its bold weight). It can't also elide
-(`SelectableCantElide`): use `maxLines` instead.
+(`SelectableCantElide`): use `maxLines` instead. Unlike a plain Label, which stays on one line, a selectable
+Label wraps (Slint's `StyledText` always word-wraps); use `maxLines` to cap it.
 
 #### Formatted text (markdown)
 

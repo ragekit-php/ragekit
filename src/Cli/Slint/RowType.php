@@ -62,7 +62,7 @@ final class RowType
         }
         $values = [];
         if ($call && $args === [] && $method['required'] > 0) {
-            throw TemplateException::at($at, "'$label' takes arguments; templates can only show methods without required parameters");
+            throw TemplateException::at($at, "'$label' takes arguments; pass them as literals, e.g. {{ \$$var->$member('text') }}");
         }
         if ($call && $args !== []) {
             $values = LiteralArgs::check($label, $args, $method, $at);

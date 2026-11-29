@@ -176,7 +176,7 @@ final class ValueCompiler
         }
         $type = $class->computed[$member] ?? null;
         if ($type === null) {
-            throw TemplateException::at($at, "$path() takes arguments; templates can only show methods without required parameters");
+            throw TemplateException::at($at, "$path() takes arguments; pass them as literals, e.g. {{ $path('text') }}");
         }
         if (!isset(self::TYPES[$type])) {
             throw TemplateException::at($at, $type === 'mixed'
@@ -650,7 +650,7 @@ final class ValueCompiler
                 : "'$name()' returns $type; templates can show string, int, float, bool or array (a list of strings)");
         }
         if (isset($class->handlers[$name])) {
-            throw TemplateException::at($at, "'$name()' takes arguments; templates can only show methods without required parameters");
+            throw TemplateException::at($at, "'$name()' takes arguments; pass them as literals, e.g. {{ $name('text') }}");
         }
         throw TemplateException::at($at, "'$name' is not a property, method or constant of {$class->short}");
     }
@@ -661,7 +661,7 @@ final class ValueCompiler
         $info = $this->contextMember($member, $scope, $at);
         $interface = $scope->class->context;
         if ($info['required'] > 0) {
-            throw TemplateException::at($at, "'$member()' takes arguments; templates can only show methods without required parameters");
+            throw TemplateException::at($at, "'$member()' takes arguments; pass them as literals, e.g. {{ \$context->$member('text') }}");
         }
         $type = $info['return'];
         if (!isset(self::TYPES[$type])) {

@@ -21,6 +21,7 @@ Material also acts as the fallback: if the active kit lacks a core element, or h
 component, Material's is used. That's why its library is downloaded even when you use another kit.
 
 Known rough edge: Material's slider can only be dragged by its thumb.
+Material's readonly `Entry` keeps the normal text colours (it is not muted like shadcn's).
 
 ## Choosing a kit
 

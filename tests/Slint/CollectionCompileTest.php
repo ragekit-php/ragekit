@@ -201,7 +201,7 @@ final class CollectionCompileTest extends TestCase
         $this->fails('$d->label() takes 0 argument(s), the template passes 1', [$c, $this->screen($this->loop('<Label text="{{ $d->label(1) }}" />'))]);
         $this->fails('$d->title(): templates pass only literal arguments (strings, numbers, true/false)', [$c, $this->screen($this->loop('<Label text="{{ $d->title($d->online) }}" />'))]);
         $this->fails('$d->title(): argument 1 is 1, the parameter $short is a bool', [$c, $this->screen($this->loop('<Label text="{{ $d->title(1) }}" />'))]);
-        $this->fails("'\$d->title()' takes arguments; templates can only show methods without required parameters", [$c, $this->screen($this->loop('<Label text="{{ $d->title() }}" />'))]);
+        $this->fails("'\$d->title()' takes arguments; pass them as literals, e.g. {{ \$d->title('text') }}", [$c, $this->screen($this->loop('<Label text="{{ $d->title() }}" />'))]);
         $this->fails('$d->label is a method: write $d->label()', [$c, $this->screen($this->loop('<Label text="{{ $d->label }}" />'))]);
         $this->fails('$d->name is a property: write $d->name', [$c, $this->screen($this->loop('<Label text="{{ $d->name() }}" />'))]);
         $this->fails('$d->tags is a list; show its items with @foreach', [$c, $this->screen($this->loop('<Label text="{{ $d->tags }}" />'))]);

@@ -390,7 +390,7 @@ final class SlintCompilerTest extends TestCase
         yield 'tabs selected wrong type' => ['<Tabs selected="{flag}"><Tab title="x"><Label text="a" /></Tab></Tabs>', 'S.rk:1: selected="{flag}": expected an int property, $flag is bool'];
         yield 'untyped computed method' => ['<Label text="{untyped}" />', "S.rk:1: 'untyped()' has no return type; give it one (string, int, float, bool or array) to show it in a template"];
         yield 'computed object' => ['<Label text="{thing}" />', "S.rk:1: 'thing()' returns Demo\\Thing; templates can show string, int, float, bool or array"];
-        yield 'method with arguments' => ['<Label text="{go}" />', "S.rk:1: 'go()' takes arguments; templates can only show methods without required parameters"];
+        yield 'method with arguments' => ['<Label text="{go}" />', "S.rk:1: 'go()' takes arguments; pass them as literals, e.g. {{ go('text') }}"];
         yield 'when with an expression' => ['<Label when="count > 0" text="x" />', "S.rk:1: when=\"count > 0\": expressions aren't supported; name a bool property or a computed method returning bool"];
         yield 'when with braces' => ['<Label when="{flag}" text="x" />', 'S.rk:1: when="{flag}": write the name without braces, e.g. when="flag"'];
         yield 'negated when with braces' => ['<Label when="!{flag}" text="x" />', 'S.rk:1: when="!{flag}": write the name without braces'];

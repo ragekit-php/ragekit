@@ -33,7 +33,7 @@ final class StackCompiler implements ElementCompiler
 
     public function compile(Element $element, Scope $scope, string $axis): string
     {
-        $this->context->checkAttributes($element, ['grow', 'padded', 'when', 'each', 'rk-implicit'], styled: true);
+        $this->context->checkAttributes($element, ['grow', 'padded', 'when', 'each', 'rk-implicit', 'rk-gap'], styled: true);
         $style = $this->context->styleOf($element, $scope, 'stack');
         $own = $element->tag === 'VStack' ? 'v' : 'h';
         $anyGrows = false;
@@ -45,7 +45,7 @@ final class StackCompiler implements ElementCompiler
         }
         $padded = !isset($element->attributes['padded']) || $this->context->flag($element, 'padded');
         $layout = ['spacing' => $padded ? '8px' : '0px', 'alignment' => $anyGrows ? 'stretch' : 'start'] + [];
-        $layout = array_merge($layout, $style->layout);
+        $layout = array_merge($layout, isset($element->attributes['rk-gap']) ? ['spacing' => $element->attributes['rk-gap']] : [], $style->layout);
         $lines = [...CompileContext::styleLines($style, $layout), ...CompileContext::styleLines($style, $style->box), isset($element->attributes['rk-implicit']) && $anyGrows ? ($axis === 'h' ? 'horizontal' : 'vertical') . '-stretch: 1;' : $this->context->stretch($element, $axis)];
         $code = Code::block(self::LAYOUTS[$element->tag === 'WindowDrag' ? 'HStack' : $element->tag], $lines, $children);
         return $this->context->withMargin($code, $style, $element, $axis);

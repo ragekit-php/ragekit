@@ -80,4 +80,25 @@ final class StackGrowTest extends TestCase
         $slint = $this->compile("<VStack>\n@if (\$open)\n<Label text=\"a\" />\n<ScrollView><Label text=\"b\" /></ScrollView>\n@endif\n</VStack>");
         self::assertMatchesRegularExpression('/VerticalLayout \{\s+spacing: 8px;\s+alignment: stretch;\s+vertical-stretch: 0;\s+if root\.p\d+ : VerticalLayout \{\s+spacing: 8px;\s+alignment: stretch;\s+vertical-stretch: 1;/', $slint);
     }
+
+    public function testImplicitWrapperKeepsTheParentsGap(): void
+    {
+        file_put_contents("$this->dir/S.rk", "<VStack @style(['spaced'])>\n@if (\$open)\n<Label text=\"a\" />\n<Label text=\"b\" />\n@endif\n</VStack>");
+        $class = new ClassInfo('Demo\S', 'S', "$this->dir/S.php", true, "$this->dir/S.rk", props: ['open' => 'bool'], constants: ['STYLES' => ['spaced' => ['gap' => 16]]]);
+        $root = (string) realpath(self::ROOT);
+        $kits = KitRegistry::load(["$root/kits/material/kit.yml", "$root/kits/shadcn/kit.yml"], $root);
+        $slint = (new SlintCompiler($kits, 'shadcn'))->compile(['Demo\S' => $class])->slint;
+        self::assertMatchesRegularExpression('/if root\.p\d+ : VerticalLayout \{\s+spacing: 16px;/', $slint);
+    }
+
+    public function testRkAttributesAreNotListedInUnknownAttributeErrors(): void
+    {
+        try {
+            $this->compile('<VStack colour="red"><Label text="a" /></VStack>');
+            self::fail('expected an error');
+        } catch (\RageKit\Cli\Templates\TemplateException $e) {
+            self::assertStringContainsString("has no attribute 'colour'", $e->getMessage());
+            self::assertStringNotContainsString('rk-implicit', $e->getMessage());
+        }
+    }
 }

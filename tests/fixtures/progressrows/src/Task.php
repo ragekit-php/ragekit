@@ -17,4 +17,10 @@ final class Task
     {
         return $this->done . ' of ' . $this->total . ' done';
     }
+
+    /** Called from the template with a literal string argument. */
+    public function ratio(string $of): string
+    {
+        return $this->done . ' ' . $of . ' ' . $this->total;
+    }
 }
