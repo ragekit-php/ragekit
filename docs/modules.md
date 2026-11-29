@@ -2,7 +2,8 @@
 
 A module gives your app access to something native that PHP alone can't do, such as playing
 sound. RageKit ships `audio`, `http`, `crypto`, `keyring`, `notifications`, `tray` and `dialogs`. You can write
-your own in C++.
+your own in C++. For one short example of each small runtime feature, see the
+[runtime cheat sheet](modules-cheatsheet.md).
 
 A module has three parts:
 

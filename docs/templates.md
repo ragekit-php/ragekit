@@ -495,6 +495,8 @@ window wider than the app asked for ([Errors](dev-mode.md#errors)). See
   (a sidebar along the window's edge).
 - Children keep their natural size and line up at the start, unless one of them has
   `grow="true"` (or a `flex` style).
+- Stacks take layout styles only (size, margin, `padding`, `gap`, flex). A background, a border or
+  rounded corners (`backgroundColor`, `borderRadius`, `border…`) need a `<View>`.
 
 ### grow
 
@@ -646,6 +648,9 @@ public function received(Message $message): void
 | `onTop` | A handler called when the view comes within 200 px of the top. It is called again while the view stays there as long as the rows don't fill the view yet, and when rows come in with `anchor="bottom"` (older ones), so a short chat keeps loading until it fills the view. Once the view has been full, rows added at the bottom never call it. Guard it in PHP (a `loading` flag, "no older rows"), since it can come again before your answer arrives. |
 | `padded` | `false` removes the 8 px gap between children. |
 | `grow` | `false` stops it taking the leftover room; give it a `height` style instead. |
+
+The body of a ScrollView that should fill its width is a single growing `<VStack grow="true">`
+holding the rows; a `<View>` there doesn't stretch its children to the scroll area's width.
 
 It takes the same styles as `VStack`/`HStack` (size, margin, flex, `padding`, `gap`, a fixed
 `height`, …). For a background, a border or rounded corners, put it inside a `<View>`. Tested

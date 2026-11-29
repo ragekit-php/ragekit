@@ -11,13 +11,34 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 ## [Unreleased]
 
-- Clearer build errors: `$store->a->b->c` says templates read two levels and suggests a store method; a conditional `fontWeight`/`color`/`fontSize` in `@style` without a base value shows an example base.
+## [0.10.0] - 2026-11-29
+
+Forms, text and layout: inputs with placeholders and passwords, selectable and eliding text, fewer
+layout surprises, and a runtime cheat sheet. To update: `composer require ragekit/ragekit:^0.10`, then
+rebuild. Two things to check:
+
+- **A ScrollView no longer scrolls on a mouse drag** (the drag is left for selecting text); the wheel,
+  the scrollbar, the keyboard and touch still scroll. If your app relied on dragging with the mouse, offer
+  the scrollbar or buttons instead.
+- **Ejected and custom kits:** a kit's Label now takes `overflow-mode`, `max-lines` and `selectable`, and
+  `kit.yml` may name a `selectable-component`; Entry takes `placeholder`, `password` and `readonly`,
+  Textarea `readonly`. A kit without them keeps building, but `selectable`, `overflow`, `maxLines`,
+  `placeholder`, `password` and `readonly` won't work until you re-eject it (`ragekit eject <kit>`) or
+  add them (docs/kits.md).
+
+### Added
+
 - Entry takes `placeholder`, `password` and `readonly`; Textarea takes `readonly` (both kits).
 - Label takes `selectable`, `overflow="elide"` and `maxLines`. For kit authors (and ejected kits): a kit's Label takes `overflow-mode` (string), `max-lines` and `selectable`, and kit.yml may name a `selectable-component` (`ShadSelectableLabel`/`RkSelectableLabel`, drawing `StyledText`, regular weight) that the compiler uses for `selectable="true"` (docs/kits.md); an ejected kit needs them to build templates that use the new attributes.
 - `<Text selectable="true">`: drag, double-click and triple-click select, Ctrl+C copies (both kits; not inside a View with a ContextMenu).
-- `ragekit dev` warns when a window's content is wider than the width the app asked for, naming the element and its template line (`…; the widest element is <Label> at templates/Php.rk:42`).
-- An `@if` branch in a `<VStack>`/`<HStack>` may hold several elements (laid out like the stack); `@foreach`, a `<View>`, tabs and accordions still take one.
 - Methods shown in templates take literal arguments: `{{ running('staging') }}`, `{{ $store->jobs->count('failed') }}`, `{{ $job->label(true) }}` (text, numbers, `true`/`false`, checked against the parameter types at build time; one value per argument list).
+- An `@if` branch in a `<VStack>`/`<HStack>` may hold several elements (laid out like the stack); `@foreach`, a `<View>`, tabs and accordions still take one.
+- `ragekit dev` warns when a window's content is wider than the width the app asked for, naming the element and its template line (`…; the widest element is <Label> at templates/Php.rk:42`).
+- Clearer build errors: `$store->a->b->c` says templates read two levels and suggests a store method; a conditional `fontWeight`/`color`/`fontSize` in `@style` without a base value shows an example base.
+
+### Changed
+
+- Apps no longer scroll on a mouse drag in a ScrollView (the wheel, the scrollbar, the keyboard and touch still do).
 
 ### Fixed
 
@@ -25,11 +46,9 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 ### Documentation
 
+- New [runtime cheat sheet](docs/modules-cheatsheet.md): one example each for Clipboard, Timer, Keyring, Http, Links, LocalTime and `<Emoji>`.
+- ScrollView's body is a growing `<VStack>` (a `<View>` doesn't stretch its children); box styles on a stack need a `<View>`; `overflow="elide"` is the remedy for a long one-line Label widening its box or window.
 - In compiled apps, `/` between two ints truncates like C++ (72 / 74 is 0), so a Progress fed by it stays empty; use a float operand (`$done / (float) $total`) or `fdiv()` (docs/templates.md, "TypePHP and your PHP code"). An e2e check now covers a Progress in an `@if` in a window template's `@foreach` card following `Collection::set()`.
-
-### Changed
-
-- Apps no longer scroll on a mouse drag in a ScrollView (the wheel, the scrollbar, the keyboard and touch still do).
 
 ## [0.9.2] - 2026-11-25
 

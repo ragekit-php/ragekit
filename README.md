@@ -190,6 +190,7 @@ On Windows, run `setup.ps1` instead of `setup.sh`.
 - [Generators](docs/make.md) — `ragekit make:screen` and friends, where things go, `stub:publish`
 - [Kits](docs/kits.md) — choosing and writing UI kits
 - [Native modules](docs/modules.md) — using and writing modules (audio, http, crypto, keyring, notifications, tray)
+- [Runtime cheat sheet](docs/modules-cheatsheet.md) — clipboard, timers, keyring, http, links, local time, emoji: one example each
 - [Dev mode](docs/dev-mode.md) — `ragekit dev` and hot reload
 - [Architecture](ARCHITECTURE.md) — how the repository is laid out
 - [Changelog](CHANGELOG.md) — what changed in each version, and what counts as breaking
