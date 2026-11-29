@@ -567,8 +567,8 @@ Also found while building a chat screen (Slint 1.18; each has a workaround):
 ### ScrollView: lists longer than the window
 
 `<ScrollView>` stacks its children in a column, like a `VStack`, and scrolls when they don't fit:
-with the mouse wheel or touchpad, by dragging the content, or with its scrollbar (a thin grey bar
-that appears when there's something to scroll; it sits over the rightmost 8 px of the content). It takes the room its stack gives it,
+with the mouse wheel or touchpad, the keyboard, a touch drag, or its scrollbar (a thin grey bar
+that appears when there's something to scroll; it sits over the rightmost 8 px of the content). A mouse drag on the content doesn't scroll (it is left for selecting text). It takes the room its stack gives it,
 so give the template's root `grow="true"` to let it fill the window:
 
 ```blade

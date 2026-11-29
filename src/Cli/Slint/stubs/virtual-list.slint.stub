@@ -11,6 +11,7 @@ component RkVirtualScroll {
     in-out property <length> viewport-width <=> content-width;
     in-out property <length> viewport-height <=> content-height;
     rk-flick := Flickable {
+        mouse-drag-pan-enabled: false;
         @children
     }
 }

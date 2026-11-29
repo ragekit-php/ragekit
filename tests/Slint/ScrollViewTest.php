@@ -54,6 +54,16 @@ final class ScrollViewTest extends TestCase
         self::assertSame(0, preg_match('/rk-near-top = true;\s+root\.action/', $slint), 'no onTop handler');
     }
 
+    public function testMouseDragDoesNotPan(): void
+    {
+        $plain = $this->compile(sprintf(self::LIST, ''))->slint;
+        self::assertMatchesRegularExpression('/:= Flickable \{[^}]*?mouse-drag-pan-enabled: false;/s', $plain);
+        $virtual = $this->compile(sprintf(self::LIST, ' virtual="true"'))->slint;
+        self::assertStringContainsString('mouse-drag-pan-enabled: false;', $virtual);
+        $viewer = $this->compile('<VStack><ImageViewer source="{{ $anchor }}" width="300" height="200" /></VStack>')->slint;
+        self::assertStringNotContainsString('mouse-drag-pan-enabled', $viewer);
+    }
+
     public function testChat(): void
     {
         $slint = $this->compile(sprintf(self::LIST, ' stickToBottom="true" anchor="{{ $anchor }}" onTop="loadOlder"'))->slint;

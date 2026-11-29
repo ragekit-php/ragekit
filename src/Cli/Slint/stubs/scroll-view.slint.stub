@@ -2,6 +2,7 @@ Rectangle {
     {{ lines }}
     clip: true;
     {{ id }} := Flickable {
+        mouse-drag-pan-enabled: false;
         width: parent.width;
         height: parent.height;
         {{ jump }}
