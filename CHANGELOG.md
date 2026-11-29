@@ -15,6 +15,7 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 - Label takes `selectable`, `overflow="elide"` and `maxLines`. For kit authors (and ejected kits): a kit's Label takes `overflow-mode` (string), `max-lines` and `selectable`, and kit.yml may name a `selectable-component` (`ShadSelectableLabel`/`RkSelectableLabel`, drawing `StyledText`, regular weight) that the compiler uses for `selectable="true"` (docs/kits.md); an ejected kit needs them to build templates that use the new attributes.
 - `<Text selectable="true">`: drag, double-click and triple-click select, Ctrl+C copies (both kits; not inside a View with a ContextMenu).
 - `ragekit dev` warns when a window's content is wider than the width the app asked for, naming the element and its template line (`…; the widest element is <Label> at templates/Php.rk:42`).
+- An `@if` branch in a `<VStack>`/`<HStack>` may hold several elements (laid out like the stack); `@foreach`, a `<View>`, tabs and accordions still take one.
 
 ### Fixed
 

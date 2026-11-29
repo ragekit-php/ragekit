@@ -33,19 +33,20 @@ final class StackCompiler implements ElementCompiler
 
     public function compile(Element $element, Scope $scope, string $axis): string
     {
-        $this->context->checkAttributes($element, ['grow', 'padded', 'when', 'each'], styled: true);
+        $this->context->checkAttributes($element, ['grow', 'padded', 'when', 'each', 'rk-implicit'], styled: true);
         $style = $this->context->styleOf($element, $scope, 'stack');
         $own = $element->tag === 'VStack' ? 'v' : 'h';
         $anyGrows = false;
         $children = '';
         foreach ($element->children as $child) {
+            $this->context->markStackChild($child, $element);
             $children .= $this->context->element($child, $scope, $own); // first: it resolves the child's styles (flex)
             $anyGrows = $anyGrows || $this->grows($child, $scope) || ($child->namespace === null && $child->tag === 'Content');
         }
         $padded = !isset($element->attributes['padded']) || $this->context->flag($element, 'padded');
         $layout = ['spacing' => $padded ? '8px' : '0px', 'alignment' => $anyGrows ? 'stretch' : 'start'] + [];
         $layout = array_merge($layout, $style->layout);
-        $lines = [...CompileContext::styleLines($style, $layout), ...CompileContext::styleLines($style, $style->box), $this->context->stretch($element, $axis)];
+        $lines = [...CompileContext::styleLines($style, $layout), ...CompileContext::styleLines($style, $style->box), isset($element->attributes['rk-implicit']) && $anyGrows ? ($axis === 'h' ? 'horizontal' : 'vertical') . '-stretch: 1;' : $this->context->stretch($element, $axis)];
         $code = Code::block(self::LAYOUTS[$element->tag === 'WindowDrag' ? 'HStack' : $element->tag], $lines, $children);
         return $this->context->withMargin($code, $style, $element, $axis);
     }

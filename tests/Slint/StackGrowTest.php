@@ -60,4 +60,24 @@ final class StackGrowTest extends TestCase
         self::assertMatchesRegularExpression('/VerticalLayout \{\s+spacing: 8px;\s+alignment: start;/', $slint);
         self::assertStringNotContainsString('alignment: stretch', $slint);
     }
+
+    public function testSeveralElementsInAVStackBranch(): void
+    {
+        $slint = $this->compile("<VStack>\n@if (\$open)\n<Label text=\"a\" />\n<Label text=\"b\" />\n@endif\n</VStack>");
+        self::assertMatchesRegularExpression('/if root\.p\d+ : VerticalLayout \{\s+spacing: 8px;\s+alignment: start;/', $slint);
+        self::assertStringContainsString('"a"', $slint);
+        self::assertStringContainsString('"b"', $slint);
+    }
+
+    public function testSeveralElementsInAnUnpaddedHStackBranch(): void
+    {
+        $slint = $this->compile("<HStack padded=\"false\">\n@if (\$open)\n<Label text=\"a\" />\n<Label text=\"b\" />\n@else\n<Label text=\"c\" />\n@endif\n</HStack>");
+        self::assertMatchesRegularExpression('/if root\.p\d+ : HorizontalLayout \{\s+spacing: 0px;\s+alignment: start;/', $slint);
+    }
+
+    public function testGrowingElementInAMultiElementBranchStretches(): void
+    {
+        $slint = $this->compile("<VStack>\n@if (\$open)\n<Label text=\"a\" />\n<ScrollView><Label text=\"b\" /></ScrollView>\n@endif\n</VStack>");
+        self::assertMatchesRegularExpression('/VerticalLayout \{\s+spacing: 8px;\s+alignment: stretch;\s+vertical-stretch: 0;\s+if root\.p\d+ : VerticalLayout \{\s+spacing: 8px;\s+alignment: stretch;\s+vertical-stretch: 1;/', $slint);
+    }
 }

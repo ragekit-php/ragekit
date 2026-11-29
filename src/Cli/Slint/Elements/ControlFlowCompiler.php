@@ -127,9 +127,20 @@ final class ControlFlowCompiler implements ElementCompiler
         $earlier = [];
         // Only a flexbox needs it (a plain column measures an `if`'s text like any other).
         $collapse = self::wrappingTextOnly($element) && $this->context->isInView($element->children[0]->children[0]) && !$this->context->viewIsColumn();
+        $stack = $this->context->stackParent($element);
         foreach ($element->children as $branch) {
-            if (count($branch->children) !== 1) {
+            $body = $branch->children;
+            if (count($body) > 1 && $stack !== null) {
+                // In a stack a branch may hold several elements: an implicit stack like the parent
+                // around them (compiled by StackCompiler, so a growing one stretches it, and it grows).
+                $attributes = ['rk-implicit' => 'true'] + (isset($stack->attributes['padded']) ? ['padded' => $stack->attributes['padded']] : []);
+                $body = [new Element($stack->tag, null, $attributes, $body, $branch->line, $branch->file)];
+            }
+            if (count($body) !== 1) {
                 throw new OneChildRequired($element, 'each @if branch');
+            }
+            if ($stack !== null) {
+                $this->context->markStackChild($body[0], $stack);
             }
             $test = $branch->attributes['test'] ?? null;
             $condition = $test === null ? null : $this->context->expressions->condition(Parser::parse($test, $branch->file, $branch->line), $scope, $branch)->slint;
@@ -140,8 +151,8 @@ final class ControlFlowCompiler implements ElementCompiler
             }
             $shown = $guard === [] ? 'true' : implode(' && ', $guard);
             $out .= $collapse
-                ? self::collapsed($this->body($branch->children[0], $scope, $axis), $shown)
-                : 'if ' . $shown . ' : ' . $this->body($branch->children[0], $scope, $axis);
+                ? self::collapsed($this->body($body[0], $scope, $axis), $shown)
+                : 'if ' . $shown . ' : ' . $this->body($body[0], $scope, $axis);
         }
         return $out;
     }

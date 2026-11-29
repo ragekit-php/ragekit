@@ -344,8 +344,10 @@ shown is skipped.
 - `@foreach ($list as $item)` or `($list as $i => $item)` repeats over a list property, computed
   method or constant (`$i` counts from 0). A constant that is a list of lists gives lists, which
   an inner `@foreach` repeats again.
-- Each `@foreach` body and each `@if` branch holds **one element** (or one directive: a filter like
-  `@foreach` → `@if` → element works); wrap several elements in a `<View>` or `<VStack>`.
+- Each `@foreach` body holds **one element** (or one directive: a filter like `@foreach` → `@if` →
+  element works); wrap several elements in a `<View>` or `<VStack>`. An `@if` branch straight in a
+  `<VStack>`/`<HStack>` may hold several elements: they are laid out like that stack (same
+  direction, gap and `padded`); anywhere else (a `<View>`, a tab) wrap them as well.
 - Inside a `<View>`, an absolutely positioned element may sit in an `@if` or `@foreach` (a badge
   shown only sometimes); all elements of that `@if`/`@foreach` must then be absolute.
 - `@if` conditions must be bools.

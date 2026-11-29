@@ -136,6 +136,20 @@ final class CompileContext
         return $this->resolved[spl_object_id($element)] ?? null;
     }
 
+    /** @var array<int, Element> direct children of a <VStack>/<HStack> (by object id) → that stack */
+    private array $stackParents = [];
+
+    public function markStackChild(Element $child, Element $stack): void
+    {
+        $this->stackParents[spl_object_id($child)] = $stack;
+    }
+
+    /** The <VStack>/<HStack> an element (or the directive around it) sits straight in, if any. */
+    public function stackParent(Element $element): ?Element
+    {
+        return $this->stackParents[spl_object_id($element)] ?? null;
+    }
+
     public function markInView(Element $element): void
     {
         $this->inView[spl_object_id($element)] = true;
