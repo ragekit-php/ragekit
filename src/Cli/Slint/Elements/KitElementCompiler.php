@@ -10,6 +10,7 @@ use RageKit\Cli\Slint\Code;
 use RageKit\Cli\Slint\Scope;
 use RageKit\Cli\Templates\Element;
 use RageKit\Cli\Templates\Errors\NoChildrenAllowed;
+use RageKit\Cli\Templates\Errors\SelectableCantElide;
 use RageKit\Cli\Templates\Errors\SelectableUnderContextMenu;
 use RageKit\Cli\Templates\TemplateException;
 
@@ -42,13 +43,18 @@ final class KitElementCompiler implements ElementCompiler
         if (isset($spec->props['selectable'], $element->attributes['selectable']) && !in_array(trim($element->attributes['selectable']), ['true', 'false'], true)) {
             throw new TemplateException($element->file, $element->line, 'selectable takes true or false, not a binding');
         }
+        if (isset($spec->props['selectable'], $spec->props['overflow'], $element->attributes['selectable'])
+            && trim($element->attributes['selectable']) !== 'false' && trim($element->attributes['overflow'] ?? '') === 'elide') {
+            throw new SelectableCantElide($element);
+        }
         $hasImage = ($spec->props['source'] ?? null)?->type === 'image';
         $this->context->checkAttributes($element, [...array_keys($spec->props), ...array_keys($spec->events), 'grow', 'when', 'each',
             ...($hasImage ? ['fallback'] : []), ...($spec->focus !== null ? ['ref'] : [])], styled: true);
         if ($element->children !== [] && !$spec->children) {
             throw new NoChildrenAllowed($element);
         }
-        $this->context->useKit($kit, $spec->component);
+        $component = $spec->selectableComponent !== null && trim($element->attributes['selectable'] ?? 'false') !== 'false' ? $spec->selectableComponent : $spec->component;
+        $this->context->useKit($kit, $component);
         $lines = [];
         foreach ($spec->props as $name => $prop) {
             if (!isset($element->attributes[$name])) {
@@ -122,7 +128,7 @@ final class KitElementCompiler implements ElementCompiler
         foreach ($element->children as $child) {
             $children .= $this->context->element($child, $scope, 'v');
         }
-        return $this->context->withMargin(Code::block($spec->component, $lines, $children), $style, $element, $axis);
+        return $this->context->withMargin(Code::block($component, $lines, $children), $style, $element, $axis);
     }
 
     /**

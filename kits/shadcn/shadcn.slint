@@ -25,10 +25,40 @@ export component ShadWindow inherits Window {
 
 export component ShadLabel inherits Text {
     in property <string> size: "body";
+    // "clip" (the long-standing look) or "elide" (…): a long one-line label then stops widening its box.
+    in property <string> overflow-mode: "clip";
+    // selectable="true" is drawn by ShadSelectableLabel (kit.yml); the attribute is accepted here too.
+    in property <bool> selectable;
     color: Shad.foreground;
     font-size: root.size == "display" ? 36px : root.size == "title" ? 20px : Shad.font-size;
     font-weight: root.size == "body" ? 400 : 600;
     vertical-alignment: center;
+    overflow: root.overflow-mode == "elide" ? TextOverflow.elide : TextOverflow.clip;
+    // maxLines above 1 wraps (0 = no limit, and max-lines itself is Text's).
+    wrap: root.max-lines > 1 ? TextWrap.word-wrap : TextWrap.no-wrap;
+}
+
+// <Label selectable="true">: StyledText is what can select (the compiler passes the text through
+// RkRich.plain as `styled`). Slint's StyledText has no weight, so a title/display Label draws regular.
+export component ShadSelectableLabel inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> size: "body";
+    in property <color> color: Shad.foreground;
+    in property <length> font-size: root.size == "display" ? 36px : root.size == "title" ? 20px : Shad.font-size;
+    in property <int> font-weight: 400;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
+    in property <string> overflow-mode: "clip";
+    in property <int> max-lines: 0;
+    in property <bool> selectable;
+    in property <styled-text> styled;
+    StyledText {
+        text: root.styled;
+        selectable: true;
+        default-color: root.color;
+        default-font-size: root.font-size;
+        horizontal-alignment: root.horizontal-alignment;
+        max-lines: root.max-lines;
+    }
 }
 
 export component ShadButton inherits Rectangle {

@@ -446,7 +446,9 @@ final class DevicesScreen extends Screen
 
 One rule shapes most layouts: **a one-line `<Label>`'s text is its minimum width**, and minimum widths
 add up to the window's. A long hostname or error message in a row widens its card and then the
-window. Give such rows a width (and cut long strings in PHP), or use a wrapping `<Text>`. See
+window. Give such rows a width, or put `overflow="elide"` on the Label (it cuts the text with an
+ellipsis and drops its minimum width; Material's Label does by default), or `maxLines="2"` (wraps
+up to that many lines), or use a wrapping `<Text>`. See
 [Layout limits](#layout-limits).
 
 ### VStack and HStack
@@ -561,8 +563,7 @@ Also found while building a chat screen (Slint 1.18; each has a workaround):
   `position: absolute` (outside the bubble's edge with a negative `left`/`right`) and keep room for
   them with the row's padding.
 - **A `<Label>` or a row of buttons as wide as its content sets the window's minimum width**: a
-  long single line widens the window. Wrap rows (`flexWrap`); a kit's Label can cut its text
-  (`overflow: elide` in Slint).
+  long single line widens the window. Wrap rows (`flexWrap`); `<Label overflow="elide">` cuts its text.
 
 ### ScrollView: lists longer than the window
 
@@ -742,7 +743,7 @@ any kit. A kit may lack one; it then falls back to the Material kit's version.
 
 | Element | Attributes | Notes |
 |---|---|---|
-| `Label` | `text`, `size` | `size`: `body` (default), `title`, `display` |
+| `Label` | `text`, `size`, `selectable`, `overflow`, `maxLines` | `size`: `body` (default), `title`, `display`; `overflow`: `clip` (shadcn's default) or `elide` (…; Material's default); `maxLines`: wraps up to that many lines; `selectable="true"`: see below |
 | `Text` | `variant`, the text as content | typography, see below |
 | `Button` | `text`, `variant`, `onClick` | `variant`: `default`, `secondary`, `outline`, `ghost`, `destructive` |
 | `Entry` | `value`, `placeholder`, `password`, `readonly`, `onSubmit` | `value`: two-way `string`; `placeholder`: grey hint while empty (Material: its floating label); `password`: shows dots instead of the characters; `readonly`: can be selected and copied, not edited; `onSubmit`: a handler for Return (the value is already up to date when it runs) |
@@ -805,6 +806,10 @@ selection is also the primary selection (middle-click paste). It combines with `
 Selectable text is drawn with the regular weight and without italics (Slint's `StyledText` can't
 set them yet), so headings lose their weight and blockquotes their slant. `selectable` must be
 `true` or `false`, not a binding.
+
+A `<Label selectable="true">` works the same way (same limits: no ContextMenu parent, no binding; size
+and colour carry over, but a `title`/`display` Label loses its bold weight). It can't also elide
+(`SelectableCantElide`): use `maxLines` instead.
 
 #### Formatted text (markdown)
 

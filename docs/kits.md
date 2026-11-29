@@ -47,7 +47,7 @@ Every kit that provides a core element accepts exactly these attributes for it:
 
 | Element | Attributes |
 |---|---|
-| `Label` | `text`, `size` (`body`, `title`, `display`) |
+| `Label` | `text`, `size` (`body`, `title`, `display`), `selectable` (bool), `overflow` (`clip`, `elide`), `maxLines` (int, kit property `max-lines`) |
 | `Button` | `text`, `variant` (`default`, `secondary`, `outline`, `ghost`, `destructive`), event `onClick` |
 | `Entry` | `value` (two-way string), `placeholder` (string), `password` (bool: dots instead of the typed characters), `readonly` (bool, kit property `read-only`), `onSubmit` (Return pressed); `focus:` (for `ref`) |
 | `Checkbox` | `text`, `checked` (two-way bool) |
@@ -84,7 +84,13 @@ Elements with a fixed size (`Avatar`, `Skeleton`, `Spinner`) should sit in a lef
 column's maximum width, and with it the window's.
 
 A kit's `Label` component must inherit Slint's `Text` (directly or through another component): text
-styles (`color`, `fontSize`, `fontWeight`, `textAlign`) are set on it directly.
+styles (`color`, `fontSize`, `fontWeight`, `textAlign`) are set on it directly. The Label attributes
+`overflow` and `maxLines` are mapped in kit.yml: `overflow` to a string property (`overflow-mode`,
+"clip"/"elide": Text's own `overflow` is an enum) that the component turns into `overflow:`, and
+`maxLines` to Text's `max-lines` (the component sets `wrap: word-wrap` when it is above 1).
+`selectable="true"` can't be drawn by a `Text`: kit.yml's `selectable-component` names a second
+component (`ShadSelectableLabel`) the compiler uses instead. It takes the same properties plus
+`styled` (styled-text; draw `StyledText`) and ignores `font-weight`.
 
 A kit may give a core element extra attributes. A template that uses them then builds only with
 that kit.

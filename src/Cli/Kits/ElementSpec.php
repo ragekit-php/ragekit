@@ -18,6 +18,7 @@ final class ElementSpec
      *                                         uses the event (a Textarea sends on Return only with onSubmit)
      * @param string|null             $focus   an int property the compiler raises to focus the input
      *                                         (ref="…" + Screen::focus()); null: it can't take a ref
+     * @param string|null             $selectableComponent drawn instead of `component` for selectable="true"
      */
     public function __construct(
         public readonly string $component,
@@ -27,6 +28,7 @@ final class ElementSpec
         public readonly array $eventValues = [],
         public readonly array $enables = [],
         public readonly ?string $focus = null,
+        public readonly ?string $selectableComponent = null,
     ) {
     }
 
@@ -58,6 +60,7 @@ final class ElementSpec
             }
         }
         return new self((string) $raw['component'], $props, $events, (bool) ($raw['children'] ?? false), $values, $enables,
-            isset($raw['focus']) ? (string) $raw['focus'] : null);
+            isset($raw['focus']) ? (string) $raw['focus'] : null,
+            isset($raw['selectable-component']) ? (string) $raw['selectable-component'] : null);
     }
 }

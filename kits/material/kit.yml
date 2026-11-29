@@ -20,9 +20,13 @@ window: RkWindow
 elements:
   Label:
     component: RkLabel
+    selectable-component: RkSelectableLabel
     props:
       text: string
       size: { type: string, enum: [body, title, display] }
+      selectable: bool
+      overflow: { type: string, enum: [clip, elide], property: overflow-mode }
+      maxLines: { type: int, property: max-lines }
   Button:
     component: RkButton
     props:

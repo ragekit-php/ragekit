@@ -13,6 +13,38 @@ export component RkLabel inherits MaterialText {
     style: root.size == "display" ? MaterialTypography.display_medium
         : root.size == "title" ? MaterialTypography.title_large
         : MaterialTypography.body_large;
+    // Material's text elides; "clip" cuts instead.
+    in property <string> overflow-mode: "elide";
+    // selectable="true" is drawn by RkSelectableLabel (kit.yml); the attribute is accepted here too.
+    in property <bool> selectable;
+    overflow: root.overflow-mode == "clip" ? TextOverflow.clip : TextOverflow.elide;
+    // maxLines above 1 wraps (0 = no limit, and max-lines itself is Text's).
+    wrap: root.max-lines > 1 ? TextWrap.word-wrap : TextWrap.no-wrap;
+}
+
+// <Label selectable="true">: StyledText is what can select (the compiler passes the text through
+// RkRich.plain as `styled`). Slint's StyledText has no weight, so a title/display Label draws regular.
+export component RkSelectableLabel inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> size: "body";
+    in property <color> color: MaterialPalette.on_background;
+    in property <length> font-size: root.size == "display" ? MaterialTypography.display_medium.font_size
+        : root.size == "title" ? MaterialTypography.title_large.font_size
+        : MaterialTypography.body_large.font_size;
+    in property <int> font-weight: 400;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
+    in property <string> overflow-mode: "elide";
+    in property <int> max-lines: 0;
+    in property <bool> selectable;
+    in property <styled-text> styled;
+    StyledText {
+        text: root.styled;
+        selectable: true;
+        default-color: root.color;
+        default-font-size: root.font-size;
+        horizontal-alignment: root.horizontal-alignment;
+        max-lines: root.max-lines;
+    }
 }
 
 export component RkButton inherits HorizontalLayout {
