@@ -743,6 +743,9 @@ export component RkText {
     // instead of the plain text; a click on a link calls link-clicked with its URL.
     in property <bool> markdown;
     in property <styled-text> styled;
+    // selectable="true": drag / double-click / triple-click select, Ctrl+C copies; plain text then
+    // comes through `styled` too (RkRich.plain), as StyledText is what can select.
+    in property <bool> selectable;
     in property <color> link-color: MaterialPalette.primary;
     callback link-clicked(string);
     // Inside a <View> with a <ContextMenu> (the compiler sets menu): StyledText takes every press on
@@ -769,7 +772,7 @@ export component RkText {
                     // leaves this: an empty layout reports a maximum width of 0, which capped the
                     // window's (a status line, usually empty, in its column).
                     if root.text == "" : Rectangle { height: 0px; }
-                    if root.text != "" && !root.markdown : Text {
+                    if root.text != "" && !root.markdown && !root.selectable : Text {
                         text: root.text;
                         color: root.color;
                         font-size: root.font-size;
@@ -779,8 +782,9 @@ export component RkText {
                         horizontal-alignment: root.horizontal-alignment;
                         wrap: word-wrap;
                     }
-                    if root.text != "" && root.markdown : StyledText {
+                    if root.text != "" && (root.markdown || root.selectable) : StyledText {
                         text: root.styled;
+                        selectable: root.selectable;
                         default-color: root.color;
                         default-font-size: root.font-size;
                         link-color: root.link-color;

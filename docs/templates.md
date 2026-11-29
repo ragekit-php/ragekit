@@ -789,6 +789,19 @@ snug and long text wraps at that width: a chat bubble. Text styles
 (`color`, `fontSize`, `fontWeight`, `textAlign`) override the variant. `<Text>` holds only text: no
 other elements inside it (yet), and not both `text="…"` and content.
 
+#### Selectable text
+
+```blade
+<Text selectable="true">{{ $message->body }}</Text>
+```
+
+With `selectable="true"` the user can select the text with the mouse (drag, double-click for a
+word, triple-click for a line) and copy it with Ctrl+C; Ctrl+A selects all of it, and on X11 the
+selection is also the primary selection (middle-click paste). It combines with `markdown="true"`
+(links stay clickable). Selectable text takes every mouse press itself, so it can't sit in a
+`<View>` that has a `<ContextMenu>` (a build error): put a Copy item in the menu instead and call
+`Clipboard::copy($text)` from its handler.
+
 #### Formatted text (markdown)
 
 ```blade

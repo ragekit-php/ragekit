@@ -19,6 +19,9 @@ std::string prepare(std::string_view text);
 /** The text, prepared and parsed (plain text needs no parsing and isn't). */
 slint::StyledText markdown(std::string_view text);
 
+/** The text as it is, no markdown (selectable plain <Text>). */
+slint::StyledText plain(std::string_view text);
+
 /**
  * A left click (press and release) at this window position. RkRich.click calls it on the next turn
  * of the event loop: markdown text under a context menu sends clicks again to the text underneath,

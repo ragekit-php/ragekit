@@ -162,6 +162,7 @@ elements:
       text: string
       variant: { type: string, enum: [h1, h2, h3, h4, p, lead, large, small, muted, code, blockquote] }
       markdown: bool
+      selectable: bool
     events:
       onLink: { callback: link-clicked, value: string }
   Dialog:

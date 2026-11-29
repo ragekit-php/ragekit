@@ -189,6 +189,10 @@ Shell::Instance Shell::create(int64_t id, const std::string &screen, const std::
         auto text = args[0].to_string().value_or("");
         return styledValue(rk::rich::markdown(std::string_view(text.data(), text.size())));
     });
+    instance->set_global_callback("RkRich", "plain", [](auto args) {
+        auto text = args[0].to_string().value_or("");
+        return styledValue(rk::rich::plain(std::string_view(text.data(), text.size())));
+    });
     instance->set_global_callback("RkRich", "click", [weak = slint::ComponentWeakHandle<slint::interpreter::ComponentInstance>(instance)](auto args) {
         float x = static_cast<float>(args[0].to_number().value_or(0));
         float y = static_cast<float>(args[1].to_number().value_or(0));

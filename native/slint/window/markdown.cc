@@ -188,7 +188,7 @@ std::string code_line(const std::string &line)
     return fence + " " + body + " " + fence;
 }
 
-bool plain(std::string_view text)
+bool isPlain(std::string_view text)
 {
     for (char c : text) {
         if (std::strchr("*_`~[]<>#:\\\n|=", c) != nullptr) {
@@ -269,11 +269,16 @@ void click(slint::Window &window, float x, float y)
 
 slint::StyledText markdown(std::string_view text)
 {
-    if (plain(text)) {
+    if (isPlain(text)) {
         return slint::StyledText::from_plain_text(text);
     }
     std::string prepared = prepare(text);
     return slint::private_api::parse_markdown(slint::SharedString(prepared), {});
+}
+
+slint::StyledText plain(std::string_view text)
+{
+    return slint::StyledText::from_plain_text(text);
 }
 
 } // namespace rk::rich

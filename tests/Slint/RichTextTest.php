@@ -9,6 +9,7 @@ use RageKit\Cli\Kits\KitRegistry;
 use RageKit\Cli\Slint\CompiledViews;
 use RageKit\Cli\Slint\SlintCompiler;
 use RageKit\Cli\Templates\ClassInfo;
+use RageKit\Cli\Templates\Errors\SelectableUnderContextMenu;
 use RageKit\Cli\Templates\TemplateException;
 use RageKit\Tests\Support\Fetched;
 use RageKit\Tests\Support\InstalledToolchain;
@@ -54,6 +55,38 @@ final class RichTextTest extends TestCase
         $slint = $this->compile('<VStack><View><Text markdown="true" onLink="open">{{ $body }}</Text><ContextMenu><MenuItem text="Copy" onClick="open(\'x\')" /></ContextMenu></View></VStack>')->slint;
         self::assertMatchesRegularExpression('/(rk-menu-\d+)-area := TouchArea \{.*?menu: true;\s+menu-requested\(x, y\) => \{ \1\.open\(x - \1-area\.absolute-position\.x, y - \1-area\.absolute-position\.y\); \}\s+forward-click\(x, y\) => \{ RkRich\.click\(x, y\); \}/s', $slint);
         self::assertStringNotContainsString('menu: true;', $this->compile('<VStack><View><Text markdown="true">{{ $body }}</Text></View></VStack>')->slint);
+    }
+
+    /** @return list<array{string}> */
+    public static function kits(): array
+    {
+        return [['shadcn'], ['material']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
+    public function testSelectablePlainTextGoesThroughStyledText(string $kit): void
+    {
+        $slint = $this->compile('<VStack><Text selectable="true">{{ $body }}</Text></VStack>', $kit)->slint;
+        self::assertStringContainsString('selectable: true;', $slint);
+        self::assertMatchesRegularExpression('/styled: RkRich\.plain\("\\\{root\.p\d+\}"\);/', $slint);
+        self::assertStringContainsString('pure callback plain(string) -> styled-text;', $slint);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
+    public function testSelectableMarkdownText(string $kit): void
+    {
+        $slint = $this->compile('<VStack><Text markdown="true" selectable="true">{{ $body }}</Text></VStack>', $kit)->slint;
+        self::assertStringContainsString('selectable: true;', $slint);
+        self::assertStringContainsString('RkRich.markdown(', $slint);
+        self::assertStringNotContainsString('RkRich.plain(', $slint);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
+    public function testSelectableTextUnderContextMenuIsAnError(string $kit): void
+    {
+        $this->expectException(SelectableUnderContextMenu::class);
+        $this->expectExceptionMessage("selectable text can't sit in a View with a ContextMenu; add a Copy item to the menu instead (Clipboard::copy)");
+        $this->compile('<VStack><View><Text selectable="true">{{ $body }}</Text><ContextMenu><MenuItem text="Copy" onClick="open(\'x\')" /></ContextMenu></View></VStack>', $kit);
     }
 
     public function testEmojiRepeatsTheNativeImages(): void

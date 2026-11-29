@@ -4,6 +4,7 @@
 // Answered natively for every window (rk::rich, rk::emoji): <Text markdown="true"> and <Emoji>.
 export global RkRich {
     pure callback markdown(string) -> styled-text;
+    pure callback plain(string) -> styled-text; // selectable <Text>: the text as it is
     // A click sent again at this window position (markdown text under a context menu: kit Text).
     callback click(length, length);
 }

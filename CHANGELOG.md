@@ -12,6 +12,7 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 ## [Unreleased]
 
 - Entry takes `placeholder`, `password` and `readonly`; Textarea takes `readonly` (both kits).
+- `<Text selectable="true">`: drag, double-click and triple-click select, Ctrl+C copies (both kits; not inside a View with a ContextMenu).
 
 ### Changed
 

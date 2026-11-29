@@ -10,6 +10,7 @@ use RageKit\Cli\Slint\Code;
 use RageKit\Cli\Slint\Scope;
 use RageKit\Cli\Templates\Element;
 use RageKit\Cli\Templates\Errors\NoChildrenAllowed;
+use RageKit\Cli\Templates\Errors\SelectableUnderContextMenu;
 use RageKit\Cli\Templates\TemplateException;
 
 /**
@@ -73,7 +74,8 @@ final class KitElementCompiler implements ElementCompiler
             }
             $lines[] = "{$prop->property}: $value;";
         }
-        if (isset($spec->props['markdown'], $element->attributes['markdown']) && trim($element->attributes['markdown']) !== 'false') {
+        $isMarkdown = isset($spec->props['markdown'], $element->attributes['markdown']) && trim($element->attributes['markdown']) !== 'false';
+        if ($isMarkdown) {
             // The kit draws `styled` instead of the text: the text parsed natively (rk::rich).
             $text = $this->context->values->value($element->attributes['text'] ?? '', 'string', null, $scope, $element, 'text');
             $lines[] = "styled: RkRich.markdown($text);";
@@ -85,6 +87,15 @@ final class KitElementCompiler implements ElementCompiler
                 $lines[] = 'menu: true;';
                 $lines[] = "menu-requested(x, y) => { $menu.open(x - $menu-area.absolute-position.x, y - $menu-area.absolute-position.y); }";
                 $lines[] = 'forward-click(x, y) => { RkRich.click(x, y); }';
+            }
+        }
+        if (isset($spec->props['selectable'], $element->attributes['selectable']) && trim($element->attributes['selectable']) !== 'false') {
+            if ($this->context->enclosingMenu() !== null) {
+                throw new SelectableUnderContextMenu($element);
+            }
+            if (!$isMarkdown) {
+                $text = $this->context->values->value($element->attributes['text'] ?? '', 'string', null, $scope, $element, 'text');
+                $lines[] = "styled: RkRich.plain($text);";
             }
         }
         if (isset($element->attributes['ref']) && $spec->focus !== null) {
