@@ -106,4 +106,26 @@ final class LabelTest extends TestCase
             self::assertMatchesRegularExpression('/(Shad|Rk)(Selectable)?Label \{.*?color: #ff0000;.*?font-size: 22px;.*?font-weight: 700;.*?horizontal-alignment: center;/s', $slint, "mode '$mode'");
         }
     }
+
+    public function testKitWithoutSelectableComponentGivesAClearError(): void
+    {
+        $root = (string) realpath(self::ROOT);
+        $kitDir = "$this->dir/kit";
+        mkdir($kitDir);
+        $yml = (string) file_get_contents("$root/kits/shadcn/kit.yml");
+        $yml = (string) preg_replace('/^    selectable-component:.*\n/m', '', $yml);
+        self::assertStringNotContainsString('selectable-component', $yml);
+        file_put_contents("$kitDir/kit.yml", str_replace('name: shadcn', 'name: bare', $yml));
+        foreach (glob("$root/kits/shadcn/*") ?: [] as $f) {
+            if (is_file($f) && !str_ends_with($f, 'kit.yml')) {
+                copy($f, "$kitDir/" . basename($f));
+            }
+        }
+        file_put_contents("$this->dir/S.rk", '<VStack><Label selectable="true" text="x" /></VStack>');
+        $class = new ClassInfo('Demo\S', 'S', "$this->dir/S.php", true, "$this->dir/S.rk");
+        $kits = KitRegistry::load(["$kitDir/kit.yml"], $root);
+        $this->expectException(TemplateException::class);
+        $this->expectExceptionMessage("kit bare's Label declares selectable but no selectable-component");
+        (new SlintCompiler($kits, 'bare'))->compile(['Demo\S' => $class]);
+    }
 }

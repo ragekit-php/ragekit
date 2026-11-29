@@ -53,6 +53,10 @@ final class KitElementCompiler implements ElementCompiler
         if ($element->children !== [] && !$spec->children) {
             throw new NoChildrenAllowed($element);
         }
+        if ($element->tag === 'Label' && isset($spec->props['selectable'], $element->attributes['selectable'])
+            && trim($element->attributes['selectable']) !== 'false' && $spec->selectableComponent === null) {
+            throw TemplateException::at($element, "kit {$kit->name}'s Label declares selectable but no selectable-component in its kit.yml, so it can't draw selectable text");
+        }
         $component = $spec->selectableComponent !== null && trim($element->attributes['selectable'] ?? 'false') !== 'false' ? $spec->selectableComponent : $spec->component;
         $this->context->useKit($kit, $component);
         $lines = [];
