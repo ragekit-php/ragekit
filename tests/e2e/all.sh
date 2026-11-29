@@ -32,6 +32,7 @@ tests=(
     "Markdown text and colour emoji (normal and Nano)|$e2e/rich-text.sh && $e2e/rich-text.sh --nano"
     "Selectable text (normal and Nano)|$e2e/select-text.sh && $e2e/select-text.sh --nano"
     "Arrays inside collection rows (normal and Nano)|$e2e/gallery.sh && $e2e/gallery.sh --nano"
+    "Progress in collection rows (normal and Nano)|$e2e/progress-rows.sh && $e2e/progress-rows.sh --nano"
     "Multipart upload through the http module (normal and Nano)|$e2e/upload.sh && $e2e/upload.sh --nano"
     "App links, single instance (normal and Nano)|$e2e/links.sh && $e2e/links.sh --nano"
     "Timers (normal and Nano)|$e2e/timer.sh && $e2e/timer.sh --nano"

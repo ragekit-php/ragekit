@@ -1,0 +1,11 @@
+# A Progress in an @if in a @foreach card of a window template (a sidebar), its row replaced with
+# Collection::set() by a Timer: tests/e2e/progress-rows.sh (normal and --nano).
+name: progressrows
+sources:
+  - main.php
+  - src
+
+ragekit:
+  backend: slint
+  kit: shadcn
+  renderer: software

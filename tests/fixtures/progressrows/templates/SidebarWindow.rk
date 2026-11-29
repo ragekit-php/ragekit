@@ -1,0 +1,24 @@
+<HStack padded="false">
+    <VStack width="220">
+        <WindowDrag>
+            <Label text="Sidebar" />
+        </WindowDrag>
+        @foreach ($tasks as $task)
+            <Card>
+                <Label text="{{ $task->label() }}" />
+                @if ($task->running)
+                    <Progress value="{{ $task->progress }}" />
+                @endif
+            </Card>
+        @endforeach
+        @foreach ($store->board->jobs as $job)
+            <Card>
+                <Label text="{{ $job->label() }}" />
+                @if ($job->running)
+                    <Progress value="{{ $job->progress }}" />
+                @endif
+            </Card>
+        @endforeach
+    </VStack>
+    <Content />
+</HStack>

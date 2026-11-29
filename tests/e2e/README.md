@@ -86,6 +86,12 @@ with a `@foreach` inside the posts' loop; adding a picture to the first post sho
 
     DISPLAY=:99 tests/e2e/gallery.sh          # also with --nano
 
+`tests/e2e/progress-rows.sh` builds `tests/fixtures/progressrows`: a window template's sidebar with
+`@foreach` cards (the window's collection and a store's), each with a Label and a `<Progress>` in an
+`@if`; a Timer replaces the rows with `Collection::set()`, and both bars and Labels follow:
+
+    DISPLAY=:99 tests/e2e/progress-rows.sh    # also with --nano
+
 `tests/e2e/rich-text.sh` builds `tests/fixtures/richtext`: markdown bubbles from `@foreach` and a row
 of `<Emoji>`; it checks that the heart and the thumbs up are drawn in colour, and clicks a markdown link
 and a bare URL, which reach onLink:
