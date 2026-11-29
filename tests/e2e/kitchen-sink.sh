@@ -33,6 +33,39 @@ step() { # $1: what; then xclick.py positions
     kill -0 "$pid" 2>/dev/null || fail "the app exited during '$what'"
     [ "$(size)" = "$expected" ] || fail "'$what' resized the window to $(size) (was $expected)"
 }
+# Entry placeholder / password / readonly (Inputs, first tab). Field centres: shadcn / Material.
+case " $* " in
+    *" --kit=material "*) name=534,250 secret=534,314 readonly=534,405 box=184,203,700,70 label=184,350,300,24 summary=184,606,300,24 ;;
+    *) name=534,221 secret=534,265 readonly=534,334 box=184,203,700,70 label=184,290,300,20 summary=184,498,300,20 ;;
+esac
+crop() { echo "${1}x${2}+${3}+${4}"; }
+shot() { timeout 5 import -window "$window" "$tmp/$1.png"; }
+IFS=, read -r bx by bw bh <<<"$box"
+IFS=, read -r lx ly lw lh <<<"$label"
+IFS=, read -r mx my mw mh <<<"$summary"
+step "Inputs: password field" $secret
+shot before
+python3 -I "$root/tests/e2e/xtype.py" "secret9" "$window"; sleep 0.5
+shot password
+[ "$(compare -metric AE "$tmp/before.png[$(crop $lw $lh $lx $ly)]" "$tmp/password.png[$(crop $lw $lh $lx $ly)]" null: 2>&1 | cut -d' ' -f1)" != "0" ] \
+    || fail "typing into the password field didn't reach PHP (the 'Secret: N characters' label didn't change)"
+# The same text in the plain field shows letters, the password field shows dots: the boxes differ.
+python3 -I "$root/tests/e2e/xclick.py" $name
+python3 -I "$root/tests/e2e/xtype.py" "secret9" "$window"; sleep 0.5
+shot plain
+IFS=, read -r sx sy <<<"$secret"
+IFS=, read -r nx ny <<<"$name"
+[ "$(compare -metric AE "$tmp/password.png[$(crop 600 30 $bx $((sy - 15)))]" "$tmp/plain.png[$(crop 600 30 $bx $((ny - 15)))]" null: 2>&1 | cut -d' ' -f1)" != "0" ] \
+    || fail "the password field shows its characters"
+# A readonly field takes no typing: the summary line (built from the name it shows) stays as it is.
+shot ro-before
+python3 -I "$root/tests/e2e/xclick.py" $readonly
+python3 -I "$root/tests/e2e/xtype.py" "zz" "$window"; sleep 0.5
+shot ro-after
+[ "$(compare -metric AE "$tmp/ro-before.png[$(crop $mw $mh $mx $my)]" "$tmp/ro-after.png[$(crop $mw $mh $mx $my)]" null: 2>&1 | cut -d' ' -f1)" = "0" ] \
+    || fail "a readonly Entry took typing"
+python3 -I "$root/tests/e2e/xclick.py" 80,59 # (focus goes elsewhere)
+
 # The sidebar's sections (fixed-height rows, the same with both kits) and their tabs.
 step "Inputs: both tabs" 80,59 717,106 367,106
 step "Display: three tabs" 80,97 512,106 768,106 277,106

@@ -11,6 +11,7 @@ final class InputsScreen extends Page
     public int $tab = 0;
     public string $status = 'Click a button';
     public string $name = '';
+    public string $secret = '';
     public bool $subscribed = false;
     public float $volume = 40.0;
     public string $fruit = '';
@@ -27,6 +28,11 @@ final class InputsScreen extends Page
     public function press(string $variant): void
     {
         $this->status = 'Clicked the ' . $variant . ' button';
+    }
+
+    public function secretText(): string
+    {
+        return 'Secret: ' . strlen($this->secret) . ' characters';
     }
 
     public function volumeText(): string

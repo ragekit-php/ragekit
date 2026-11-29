@@ -11,7 +11,10 @@
                     <Button text="Destructive" variant="destructive" onClick="press('destructive')" />
                 </HStack>
                 <Label text="{{ $status }}" />
-                <Entry value="{{ $name }}" />
+                <Entry value="{{ $name }}" placeholder="Your name" />
+                <Entry value="{{ $secret }}" placeholder="Password" password="true" />
+                <Label text="{{ secretText() }}" />
+                <Entry value="{{ $name }}" readonly="true" />
                 <Checkbox text="Subscribe to updates" checked="{{ $subscribed }}" />
                 <Label text="{{ volumeText() }}" />
                 <Slider value="{{ $volume }}" min="0" max="100" />

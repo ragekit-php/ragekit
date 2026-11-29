@@ -49,7 +49,7 @@ Every kit that provides a core element accepts exactly these attributes for it:
 |---|---|
 | `Label` | `text`, `size` (`body`, `title`, `display`) |
 | `Button` | `text`, `variant` (`default`, `secondary`, `outline`, `ghost`, `destructive`), event `onClick` |
-| `Entry` | `value` (two-way string), `onSubmit` (Return pressed); `focus:` (for `ref`) |
+| `Entry` | `value` (two-way string), `placeholder` (string), `password` (bool: dots instead of the typed characters), `readonly` (bool, kit property `read-only`), `onSubmit` (Return pressed); `focus:` (for `ref`) |
 | `Checkbox` | `text`, `checked` (two-way bool) |
 | `Slider` | `value` (two-way float), `min`, `max` (default 0 to 1) |
 | `Select` | `value` (two-way string), `options` (list) |
@@ -58,7 +58,7 @@ Every kit that provides a core element accepts exactly these attributes for it:
 | `Card` | `title`, contains other elements |
 | `Separator` | (none) |
 | `Switch` | `text`, `checked` (two-way bool) |
-| `Textarea` | `value` (two-way string), `placeholder`, `rows` (int), `maxRows` (int), `onSubmit` (Return; Shift/Alt+Return adds a line); `focus:` (for `ref`) |
+| `Textarea` | `value` (two-way string), `placeholder`, `rows` (int), `maxRows` (int), `readonly` (bool, kit property `read-only`), `onSubmit` (Return; Shift/Alt+Return adds a line); `focus:` (for `ref`) |
 | `RadioGroup` | `value` (two-way string), `options` (list) |
 | `Toggle` | `text`, `pressed` (two-way bool) |
 | `Badge` | `text`, `variant` (`default`, `secondary`, `outline`, `destructive`) |

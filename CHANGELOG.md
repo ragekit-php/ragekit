@@ -11,6 +11,8 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 ## [Unreleased]
 
+- Entry takes `placeholder`, `password` and `readonly`; Textarea takes `readonly` (both kits).
+
 ## [0.9.2] - 2026-11-25
 
 A fix for updating to 0.9.1. To update: `composer require ragekit/ragekit:^0.9`. No app changes.

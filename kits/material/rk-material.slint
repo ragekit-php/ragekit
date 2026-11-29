@@ -45,6 +45,11 @@ export component RkButton inherits HorizontalLayout {
 // A TextField with Return (onSubmit) and focus requests. A wrapper, since a TextField can't hold the timer.
 export component RkEntry {
     in-out property <string> text <=> field.text;
+    // Material's floating label doubles as the placeholder.
+    in property <string> placeholder <=> field.label;
+    // Dots instead of the typed characters.
+    in property <bool> password: false;
+    in property <bool> read-only <=> field.read_only;
     callback edited(string);
     // Return was pressed (onSubmit).
     callback submitted();
@@ -77,6 +82,7 @@ export component RkEntry {
     forward-focus: field;
     VerticalLayout {
         field := TextField {
+            input-type: root.password ? InputType.password : InputType.text;
             edited(value) => { root.edited(value); }
             accepted(value) => { root.submitted(); }
         }
@@ -315,6 +321,7 @@ export component RkTextarea inherits Rectangle {
         }
     }
     in property <string> placeholder;
+    in property <bool> read-only: false;
     in property <int> rows: 3;
     // maxRows above rows: the box grows with its text up to that many rows, then scrolls.
     in property <int> max-rows: 0;
@@ -369,8 +376,9 @@ export component RkTextarea inherits Rectangle {
                 y: root.scroll-y;
                 width: parent.width;
                 height: max(parent.height, self.preferred-height);
+                read-only: root.read-only;
                 text <=> root.text;
-                color: MaterialPalette.on_surface;
+                color: root.read-only ? MaterialPalette.on_surface_variant : MaterialPalette.on_surface;
                 font-size: MaterialTypography.body_large.font_size;
                 single-line: false;
                 wrap: word-wrap;

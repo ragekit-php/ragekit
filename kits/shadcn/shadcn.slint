@@ -59,6 +59,10 @@ export component ShadButton inherits Rectangle {
 
 export component ShadEntry inherits Rectangle {
     in-out property <string> text;
+    in property <string> placeholder;
+    // Dots instead of the typed characters.
+    in property <bool> password: false;
+    in property <bool> read-only: false;
     // ref="…" + Screen::focus(): the compiler raises this to focus the input.
     in property <int> focus-request;
     changed focus-request => {
@@ -94,18 +98,28 @@ export component ShadEntry inherits Rectangle {
     height: 36px;
     border-radius: Shad.radius;
     border-width: 1px;
-    border-color: input.has-focus ? #71717a : Shad.border;
+    border-color: input.has-focus && !root.read-only ? #71717a : Shad.border;
     TouchArea { clicked => { input.focus(); } }
     Rectangle {
         x: 12px;
         width: parent.width - 24px;
         clip: true;
+        if root.text == "" : Text {
+            width: parent.width;
+            height: parent.height;
+            text: root.placeholder;
+            color: Shad.muted;
+            font-size: Shad.font-size;
+            vertical-alignment: center;
+        }
         input := TextInput {
+            input-type: root.password ? InputType.password : InputType.text;
+            read-only: root.read-only;
             x: min(0px, max(parent.width - self.width - self.text-cursor-width, root.scroll-x));
             width: max(parent.width - self.text-cursor-width, self.preferred-width);
             height: parent.height;
             text <=> root.text;
-            color: Shad.foreground;
+            color: root.read-only ? Shad.muted : Shad.foreground;
             font-size: Shad.font-size;
             vertical-alignment: center;
             single-line: true;
@@ -457,6 +471,7 @@ export component ShadTextarea inherits Rectangle {
         }
     }
     in property <string> placeholder;
+    in property <bool> read-only: false;
     in property <int> rows: 3;
     // maxRows above rows: the box grows with its text up to that many rows, then scrolls.
     in property <int> max-rows: 0;
@@ -478,7 +493,7 @@ export component ShadTextarea inherits Rectangle {
     height: (root.max-rows > root.rows ? min(max(root.rows-height, input.preferred-height), root.max-rows * root.line) : root.rows-height) + 16px;
     border-radius: Shad.radius;
     border-width: 1px;
-    border-color: input.has-focus ? #71717a : Shad.border;
+    border-color: input.has-focus && !root.read-only ? #71717a : Shad.border;
     line-probe := Text {
         visible: false;
         text: "X";
@@ -510,8 +525,9 @@ export component ShadTextarea inherits Rectangle {
                 y: root.scroll-y;
                 width: parent.width;
                 height: max(parent.height, self.preferred-height);
+                read-only: root.read-only;
                 text <=> root.text;
-                color: Shad.foreground;
+                color: root.read-only ? Shad.muted : Shad.foreground;
                 font-size: Shad.font-size;
                 single-line: false;
                 wrap: word-wrap;

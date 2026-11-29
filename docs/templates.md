@@ -745,7 +745,7 @@ any kit. A kit may lack one; it then falls back to the Material kit's version.
 | `Label` | `text`, `size` | `size`: `body` (default), `title`, `display` |
 | `Text` | `variant`, the text as content | typography, see below |
 | `Button` | `text`, `variant`, `onClick` | `variant`: `default`, `secondary`, `outline`, `ghost`, `destructive` |
-| `Entry` | `value`, `onSubmit` | `value`: two-way `string`; `onSubmit`: a handler for Return (the value is already up to date when it runs) |
+| `Entry` | `value`, `placeholder`, `password`, `readonly`, `onSubmit` | `value`: two-way `string`; `placeholder`: grey hint while empty (Material: its floating label); `password`: shows dots instead of the characters; `readonly`: can be selected and copied, not edited; `onSubmit`: a handler for Return (the value is already up to date when it runs) |
 | `Checkbox` | `text`, `checked` | `checked`: two-way `bool` |
 | `Slider` | `value`, `min`, `max` | `value`: two-way `float`; range defaults to 0 to 1 |
 | `Select` | `value`, `options` | `value`: two-way `string`; `options`: a list |
@@ -754,7 +754,7 @@ any kit. A kit may lack one; it then falls back to the Material kit's version.
 | `Card` | `title` | holds other elements |
 | `Separator` | (none) | a thin line |
 | `Switch` | `text`, `checked` | `checked`: two-way `bool` |
-| `Textarea` | `value`, `placeholder`, `rows`, `maxRows`, `onSubmit` | multi-line; `value`: two-way `string`; `rows`: visible lines (default 3); `maxRows`: grows with its text up to that many lines, then scrolls (a chat composer: `rows="1" maxRows="8"`); `onSubmit`: Return runs the handler and Shift+Return or Alt+Return adds a line (without `onSubmit`, Return adds a line) |
+| `Textarea` | `value`, `placeholder`, `rows`, `maxRows`, `readonly`, `onSubmit` | multi-line; `value`: two-way `string`; `readonly`: can be selected and copied, not edited; `rows`: visible lines (default 3); `maxRows`: grows with its text up to that many lines, then scrolls (a chat composer: `rows="1" maxRows="8"`); `onSubmit`: Return runs the handler and Shift+Return or Alt+Return adds a line (without `onSubmit`, Return adds a line) |
 | `RadioGroup` | `value`, `options` | `value`: two-way `string`, the chosen option |
 | `Toggle` | `text`, `pressed` | a button that stays pressed; `pressed`: two-way `bool` |
 | `Badge` | `text`, `variant` | `variant`: `default`, `secondary`, `outline`, `destructive` |
