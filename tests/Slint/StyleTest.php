@@ -25,6 +25,9 @@ final class StyleTest extends TestCase
         'selected' => ['backgroundColor' => '#27272a', 'borderColor' => 'rgba(255, 255, 255, 0.2)'],
         'title' => ['color' => '#fafafa', 'fontSize' => 20, 'fontWeight' => 'bold', 'textAlign' => 'center'],
         'wide' => ['width' => 120, 'margin' => 8, 'opacity' => 0.5],
+        'bolder' => ['fontWeight' => 'bold'],
+        'tinted' => ['color' => '#f00'],
+        'bigger' => ['fontSize' => 24],
         'half' => ['width' => '50%'],
         'grow' => ['flex' => 1],
         'typo' => ['backgroundColour' => '#000'],
@@ -110,6 +113,21 @@ final class StyleTest extends TestCase
         yield 'conditional position' => [['rk-style' => "['corner' => \$sel]"], "S.rk:4: @style: 'corner' sets position only when \$sel; position, offsets, margin, flex and transition can't depend on a condition (use @if to show a different element)"];
         yield 'conditional flex' => [['rk-style' => "['grow' => \$sel]"], "S.rk:4: @style: 'grow' sets flex only when \$sel; position, offsets, margin, flex and transition can't depend on a condition"];
         yield 'conditional without base' => [['rk-style' => "['wide' => \$sel]"], "S.rk:4: @style: 'wide' sets width only when \$sel; give the element a width in its base style too"];
+    }
+
+    public static function textBases(): iterable
+    {
+        yield ['bolder', 'fontWeight', "'fontWeight' => 400"];
+        yield ['tinted', 'color', "'color' => '#ffffff'"];
+        yield ['bigger', 'fontSize', "'fontSize' => 14"];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('textBases')]
+    public function testConditionalTextWithoutBaseGivesAnExample(string $style, string $property, string $example): void
+    {
+        $this->expectException(TemplateException::class);
+        $this->expectExceptionMessage("S.rk:4: @style: '$style' sets $property only when \$sel; give the element a $property in its base style too, e.g. $example");
+        $this->resolve(['rk-style' => "['$style' => \$sel]"], 'label');
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('errors')]

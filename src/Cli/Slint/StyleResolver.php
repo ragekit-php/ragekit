@@ -17,6 +17,13 @@ use RageKit\Cli\Templates\TemplateException;
  */
 final class StyleResolver
 {
+    /** Base values to suggest when a conditional text style has none. */
+    private const BASE_EXAMPLES = [
+        'fontWeight' => ", e.g. 'fontWeight' => 400",
+        'color' => ", e.g. 'color' => '#ffffff'",
+        'fontSize' => ", e.g. 'fontSize' => 14",
+    ];
+
     private readonly ExpressionCompiler $expressions;
 
     public function __construct(ValueCompiler $values)
@@ -54,7 +61,8 @@ final class StyleResolver
                     }
                     $old = $maps[$bucket][$key] ?? StyleProperties::DEFAULTS[$key]
                         ?? throw TemplateException::at($element, "@style: '$label' sets $property only when $describe; give the element "
-                            . (in_array($property[0], ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a') . " $property in its base style too");
+                            . (in_array($property[0], ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a') . " $property in its base style too"
+                            . (self::BASE_EXAMPLES[$property] ?? ''));
                     $maps[$bucket][$key] = "($condition ? $slint : $old)";
                 }
             }

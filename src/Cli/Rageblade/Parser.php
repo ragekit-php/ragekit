@@ -231,7 +231,12 @@ final class Parser
             throw $this->error('unexpected "' . $member . '" after $store->' . $store . '->');
         }
         $call = $this->isOp('(');
-        return new Node('store', [$store, $member, $call], $call ? $this->arguments() : []);
+        $args = $call ? $this->arguments() : [];
+        if ($this->isOp('->')) {
+            $deeper = $this->tokens[$this->at + 1][1] ?? '';
+            throw $this->error("\$store->$store->$member->$deeper: templates read two levels; add a method to the store (\$store->$store->$deeper())");
+        }
+        return new Node('store', [$store, $member, $call], $args);
     }
 
     /** $assets->images->logo: an image the App registered. */

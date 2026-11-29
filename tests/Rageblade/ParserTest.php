@@ -89,6 +89,8 @@ final class ParserTest extends TestCase
         yield 'empty' => ['', 'T.rk:3: empty expression'];
         yield 'store alone' => ['$store', 'T.rk:3: $store on its own isn\'t supported; read a store\'s member: $store->session->userName'];
         yield 'two levels' => ['$a->b->c', 'T.rk:3: $a->b->c: only one level is supported, e.g. $a->b'];
+        yield 'store too deep' => ['$store->account->name->first', 'T.rk:3: $store->account->name->first: templates read two levels; add a method to the store ($store->account->first())'];
+        yield 'store call too deep' => ['$store->a->m(1)->x', 'T.rk:3: $store->a->m->x: templates read two levels; add a method to the store ($store->a->x())'];
         yield 'store only' => ['$store->session', 'T.rk:3: $store->session: read one of its members, e.g. $store->session->userName'];
     }
 

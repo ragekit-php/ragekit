@@ -11,6 +11,7 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 ## [Unreleased]
 
+- Clearer build errors: `$store->a->b->c` says templates read two levels and suggests a store method; a conditional `fontWeight`/`color`/`fontSize` in `@style` without a base value shows an example base.
 - Entry takes `placeholder`, `password` and `readonly`; Textarea takes `readonly` (both kits).
 - Label takes `selectable`, `overflow="elide"` and `maxLines`. For kit authors (and ejected kits): a kit's Label takes `overflow-mode` (string), `max-lines` and `selectable`, and kit.yml may name a `selectable-component` (`ShadSelectableLabel`/`RkSelectableLabel`, drawing `StyledText`, regular weight) that the compiler uses for `selectable="true"` (docs/kits.md); an ejected kit needs them to build templates that use the new attributes.
 - `<Text selectable="true">`: drag, double-click and triple-click select, Ctrl+C copies (both kits; not inside a View with a ContextMenu).
