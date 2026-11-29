@@ -156,6 +156,13 @@ final class ValueCompiler
         if (!$call && $isMethod) {
             throw TemplateException::at($at, "$path is a method: write $path()");
         }
+        if ($argNodes !== []) {
+            // Before the rows check: a method returning a collection gets a binding per argument list too.
+            if (!$isMethod) {
+                throw TemplateException::at($at, "$path: '$member' is not a property or method of {$class->short} (it has: " . self::members($class) . ')');
+            }
+            return $this->methodRef("$path()", "$store.$member", $argNodes, $class->method($member), 'store', $scope, $at);
+        }
         $row = $this->rowsOf((string) ($call ? ($class->computed[$member] ?? '') : ($class->props[$member] ?? '')), $at);
         if ($row !== null) {
             return $this->rowsRef($call ? 'method' : 'property', "$store.$member", 'store', $row, $scope, $at);
@@ -166,9 +173,6 @@ final class ValueCompiler
         }
         if (!$isMethod) {
             throw TemplateException::at($at, "$path: '$member' is not a property or method of {$class->short} (it has: " . self::members($class) . ')');
-        }
-        if ($argNodes !== []) {
-            return $this->methodRef("$path()", "$store.$member", $argNodes, $class->method($member), 'store', $scope, $at);
         }
         $type = $class->computed[$member] ?? null;
         if ($type === null) {

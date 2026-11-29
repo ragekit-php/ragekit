@@ -116,6 +116,30 @@ final class StoreCompileTest extends TestCase
         self::assertStringContainsString("=> \$r->jobs->count('done'),", $php);
     }
 
+    /** A store method returning a collection, with an optional parameter: one rows binding per argument list. */
+    public function testStoreCollectionMethodWithLiteralArguments(): void
+    {
+        $jobs = new ClassInfo('Demo\Jobs', 'Jobs', "$this->dir/Jobs.php", false, '',
+            computed: ['page' => 'Demo\JobList'], handlers: ['page' => ['int']], requiredParams: ['page' => 0], isStore: true,
+            methods: ['page' => ['return' => 'Demo\JobList', 'params' => ['int'], 'names' => ['n'], 'required' => 0]]);
+        $list = new ClassInfo('Demo\JobList', 'JobList', "$this->dir/JobList.php", false, '', isCollection: true, of: 'Demo\Job', ofFound: true,
+            props: ['name' => 'string']);
+        $rk = "<VStack>\n@foreach (\$store->jobs->page(2) as \$j)\n<Label text=\"{{ \$j->name }}\" />\n@endforeach\n@foreach (\$store->jobs->page(3) as \$j)\n<Label text=\"{{ \$j->name }}\" />\n@endforeach\n</VStack>";
+        $out = $this->compile([$this->root(), $this->stores()[0], $this->stores()[1], $jobs, $list, $this->screen($rk)], withStores: false, slint: true);
+        $two = $out->windows[0]->bindings['store:method:jobs.page([2])'];
+        $three = $out->windows[0]->bindings['store:method:jobs.page([3])'];
+        self::assertSame(['rows', [2]], [$two->type, $two->args]);
+        self::assertSame(['rows', [3]], [$three->type, $three->args]);
+        self::assertArrayNotHasKey('store:method:jobs.page', $out->windows[0]->bindings);
+        $php = BinderEmitter::emit($out->windows, $out->rootStore);
+        self::assertStringContainsString('$r->jobs->page(2)', $php);
+        self::assertStringContainsString('$r->jobs->page(3)', $php);
+        self::assertStringNotContainsString('$r->jobs->page()', $php);
+        $values = json_decode(ScreensJson::emit($out->windows), true)['windows'][0]['values'];
+        $pages = array_values(array_filter($values, fn($v) => $v['name'] === 'jobs.page'));
+        self::assertSame([[2], [3]], array_map(fn($v) => $v['args'] ?? null, $pages));
+    }
+
     public function testStoreHandlerWithArguments(): void
     {
         $out = $this->compile([$this->screen('<Button text="Go" onClick="$store->session->signIn($name, 3)" />')]);
