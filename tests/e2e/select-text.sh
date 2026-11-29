@@ -48,6 +48,7 @@ got=$(copied 87);  [ "$got" = "Plain bold line" ] || fail "markdown Text: copied
 [ "$(marker)" -gt 700 ] || fail "dragging scrolled the ScrollView"
 
 # The timer appends while the markdown text is selected: select again, wait, the app must still be alive.
+got=$(copied 37); [ "$got" = "Label words here" ] || fail "sentinel: copied '$got'" # the clipboard must not hold the markdown text now
 python3 -I "$root/tests/e2e/xdrag.py" 1,87 400,87
 while [ $(( $(date +%s) - t0 )) -lt 15 ]; do sleep 0.3; done # 10 s wait + 6 ticks (Nano buffers stdout: no polling the log)
 kill -0 "$pid" 2>/dev/null || fail "the app died while text was appended"
