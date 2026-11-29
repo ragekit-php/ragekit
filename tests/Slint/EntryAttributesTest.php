@@ -43,21 +43,21 @@ final class EntryAttributesTest extends TestCase
         return ['shadcn' => ['shadcn', 'ShadEntry'], 'material' => ['material', 'RkEntry']];
     }
 
-    /** @dataProvider kits */
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
     public function testEntryPlaceholderPasswordReadonly(string $kit, string $component): void
     {
         $slint = $this->compile('<VStack><Entry value="{{ $name }}" placeholder="Name" password="true" readonly="true" /></VStack>', $kit)->slint;
         self::assertMatchesRegularExpression('/' . $component . ' \{.*?placeholder: "Name";.*?password: true;.*?read-only: true;/s', $slint);
     }
 
-    /** @dataProvider kits */
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
     public function testBoundPlaceholder(string $kit): void
     {
         $slint = $this->compile('<VStack><Entry value="{{ $name }}" placeholder="{{ $hint }}" /></VStack>', $kit)->slint;
         self::assertMatchesRegularExpression('/placeholder: "\\\\\{root\.p\d+\}";/', $slint);
     }
 
-    /** @dataProvider kits */
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
     public function testTextareaReadonly(string $kit): void
     {
         $slint = $this->compile('<VStack><Textarea value="{{ $body }}" readonly="true" /></VStack>', $kit)->slint;
