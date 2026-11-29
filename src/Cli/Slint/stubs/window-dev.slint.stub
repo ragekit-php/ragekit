@@ -1,2 +1,4 @@
 in property <bool> rk-on-top;
 always-on-top: root.rk-on-top;
+// The dev shell compares it with the width the app asked for (a too-wide element widens the window).
+out property <length> rk-min-width: root.min-width;

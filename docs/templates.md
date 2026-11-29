@@ -448,7 +448,8 @@ One rule shapes most layouts: **a one-line `<Label>`'s text is its minimum width
 add up to the window's. A long hostname or error message in a row widens its card and then the
 window. Give such rows a width, or put `overflow="elide"` on the Label (it cuts the text with an
 ellipsis and drops its minimum width; Material's Label does by default), or `maxLines="2"` (wraps
-up to that many lines), or use a wrapping `<Text>`. See
+up to that many lines), or use a wrapping `<Text>`. `ragekit dev` names the element when this makes a
+window wider than the app asked for ([Errors](dev-mode.md#errors)). See
 [Layout limits](#layout-limits).
 
 ### VStack and HStack

@@ -48,6 +48,10 @@ Shell::Shell(Options options)
           });
       })
 {
+    // The compiler's dev-only `@testable` properties (each kit element's place and minimum width,
+    // read by checkWidth()) are an experimental Slint feature.
+    const char *features = std::getenv("SLINT_ENABLE_EXPERIMENTAL_FEATURES");
+    platform::setEnv("SLINT_ENABLE_EXPERIMENTAL_FEATURES", features != nullptr && *features != '\0' ? std::string(features) + ",testable" : "testable");
     if (!options_.status.empty()) {
         status_ = loopback::connect(options_.status);
         if (status_ == loopback::none) {
@@ -325,6 +329,8 @@ void Shell::onPhpLine(unsigned generation, const std::string &line)
             if (win.orphan && win.screen == screen) {
                 win.orphan = false;
                 win.title = f[2];
+                win.asked = std::stof(f[3]);
+                checkWidthSoon(id);
                 win.instance->set_property("rk-title", slint::SharedString(f[2]));
                 log("adopted window " + std::to_string(id) + " (" + screen + ")");
                 child_.send(encode({"opened", std::to_string(id)}));
@@ -337,11 +343,13 @@ void Shell::onPhpLine(unsigned generation, const std::string &line)
         }
         int64_t id = next_++;
         Win win{screen, f[2], create(id, screen, f[2])};
-        mutableWindow(*win.instance).set_size(slint::LogicalSize({std::stof(f[3]), std::stof(f[4])}));
+        win.asked = std::stof(f[3]);
+        mutableWindow(*win.instance).set_size(slint::LogicalSize({win.asked, std::stof(f[4])}));
         show(win.instance, screen);
         windows_.emplace(id, std::move(win));
         hadWindow_ = true;
         log("opened window " + std::to_string(id) + " (" + screen + ")");
+        checkWidthSoon(id);
         child_.send(encode({"opened", std::to_string(id)}));
         return;
     }
@@ -381,6 +389,7 @@ void Shell::onPhpLine(unsigned generation, const std::string &line)
         auto it = windows_.find(std::atoll(f[1].c_str()));
         if (it != windows_.end()) {
             set(it->second, cmd, f[2], f);
+            checkWidthSoon(it->first);
         }
         return;
     }
@@ -523,6 +532,109 @@ void Shell::closeWindow(int64_t id)
     slint::invoke_from_event_loop([parked] { });
 }
 
+void Shell::checkWidthSoon(int64_t id)
+{
+    if (widthChecks_.insert(id).second) {
+        slint::invoke_from_event_loop([this, id] {
+            widthChecks_.erase(id);
+            checkWidth(id);
+        });
+    }
+}
+
+namespace {
+
+/** A kit element of a dev build: its template place (rk-at) and minimum width (rk-mw), and where it is. */
+struct Placed {
+    std::string at;
+    float min;
+    float x, y, width, height;
+};
+
+/** Whether b lies within a; a later (deeper: elements are visited parents first) element wins a tie. */
+bool inside(const std::vector<Placed> &all, size_t a, size_t b)
+{
+    const Placed &p = all[a], &q = all[b];
+    return b > a && q.x >= p.x - 0.5f && q.y >= p.y - 0.5f && q.x + q.width <= p.x + p.width + 0.5f && q.y + q.height <= p.y + p.height + 0.5f;
+}
+
+/**
+ * The element to name: from the outermost one needing the most width, down through the elements
+ * inside it, as long as the widest of them alone needs at least the excess (it is what to shorten).
+ */
+const Placed *widest(const std::vector<Placed> &all, float excess)
+{
+    const Placed *pick = nullptr;
+    size_t parent = all.size(); // none: the window
+    for (;;) {
+        size_t best = all.size();
+        for (size_t i = 0; i < all.size(); ++i) {
+            if (parent != all.size() && !inside(all, parent, i)) {
+                continue;
+            }
+            bool direct = true; // not inside another element that is itself inside parent
+            for (size_t j = 0; j < all.size() && direct; ++j) {
+                if (j != i && j != parent && inside(all, j, i) && (parent == all.size() || inside(all, parent, j))) {
+                    direct = false;
+                }
+            }
+            if (direct && (best == all.size() || all[i].min > all[best].min)) {
+                best = i;
+            }
+        }
+        if (best == all.size() || (pick != nullptr && all[best].min < excess)) {
+            return pick;
+        }
+        pick = &all[best];
+        parent = best;
+    }
+}
+
+} // namespace
+
+// Slint grows a window to its content's minimum width, so a too-wide element (a long one-line
+// Label) silently widens it: compare with the width the app asked for and say which element it is.
+void Shell::checkWidth(int64_t id)
+{
+    auto it = windows_.find(id);
+    if (it == windows_.end()) {
+        return;
+    }
+    Win &win = it->second;
+    // Visiting the elements first also brings `if`/`for` contents up to date (they're created
+    // lazily), which the window's minimum width depends on.
+    std::vector<Placed> all;
+    slint::testing::ElementHandle::visit_elements(win.instance, [&](const slint::testing::ElementHandle &element) {
+        auto at = element.testable_property_value("rk-at");
+        if (!at) {
+            return;
+        }
+        auto mw = element.testable_property_value("rk-mw");
+        auto position = element.absolute_position();
+        auto size = element.size();
+        all.push_back({std::string(*at), mw ? std::strtof(mw->data(), nullptr) : 0.0f, position.x, position.y, size.width, size.height});
+    });
+    auto value = win.instance->get_property("rk-min-width");
+    if (!value || !value->to_number()) {
+        return; // a template compiled before the shell knew rk-min-width
+    }
+    float min = static_cast<float>(*value->to_number());
+    log("width " + std::to_string(id) + " " + std::to_string(static_cast<int>(std::ceil(min))) + " " + std::to_string(static_cast<int>(win.asked)));
+    if (min <= win.asked + 0.5f || min == win.reported) {
+        return; // fits, or this width was explained already (the walk below is quadratic)
+    }
+    win.reported = min;
+    const Placed *element = widest(all, min - win.asked);
+    std::string cause = element != nullptr ? element->at : "";
+    if (!warned_.insert("width " + std::to_string(id) + " " + cause).second) {
+        return;
+    }
+    std::string name = win.title.empty() ? win.screen : win.title;
+    std::fprintf(stderr, "ragekit dev: %s's content needs %d px but the window is %d px wide%s\n", name.c_str(),
+                 static_cast<int>(std::ceil(min)), static_cast<int>(std::lround(win.asked)),
+                 cause.empty() ? "" : ("; the widest element is " + cause).c_str());
+}
+
 void Shell::onPhpExit(unsigned generation, int code)
 {
     if (generation != child_.generation()) {
@@ -636,6 +748,8 @@ void Shell::reload()
         win.instance->hide();
         win.instance = fresh;
         win.models.clear();
+        win.reported = 0;
+        checkWidthSoon(id);
     }
     log("reloaded");
     status("reloaded");

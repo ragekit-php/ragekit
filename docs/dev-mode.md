@@ -80,6 +80,13 @@ was playing stops. Load such things lazily (on first use) and they come back whe
   open (if any were open yet, e.g. not for an error in `main()`). The next save restarts PHP from
   the last snapshot.
 - **Module build error:** the compiler output is printed and the app keeps the old library.
+- **Content wider than the window:** Slint grows a window to its content's minimum width, so one
+  long one-line `<Label>` can widen it past the width the app asked for (`App::width()` or
+  `open()`'s). Dev mode compares the two after each change and says which element it is, once per
+  window and element:
+  `ragekit dev: RageKit · kitchen sink's content needs 1538 px but the window is 900 px wide; the widest element is <Label> at templates/Screens/Inputs.rk:3`.
+  The named element is the innermost kit element that alone needs the extra width (a Label rather
+  than the Card around it); when none does, the outermost widest one. Release builds don't check.
 
 ## Options
 

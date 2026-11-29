@@ -52,6 +52,8 @@ private:
         Instance instance;
         bool orphan = false;
         bool maximized = false; // last state reported to PHP (frameless windows)
+        float asked = 0;        // the width the app asked for (the open line's)
+        float reported = 0;     // the content width checkWidth() last named a cause for
         // set-rows models by property, updated in place; a rebuilt window starts without them.
         std::map<std::string, std::shared_ptr<slint::VectorModel<slint::interpreter::Value>>> models;
     };
@@ -66,6 +68,8 @@ private:
     void set(Win &win, const std::string &kind, const std::string &property, const std::vector<std::string> &fields);
     bool setRows(Win &win, const std::string &property, const std::vector<std::string> &fields);
     void closeWindow(int64_t id);
+    void checkWidthSoon(int64_t id); // after the current burst of lines (open, a sync, a reload)
+    void checkWidth(int64_t id);
     void windowCommand(int64_t id, const std::string &command);
     bool frameless(const std::string &screen) const;
     void show(Instance &instance, const std::string &screen);
@@ -78,6 +82,7 @@ private:
     std::map<std::string, slint::interpreter::ComponentDefinition> defs_;
     std::map<int64_t, Win> windows_;
     std::set<std::string> warned_;
+    std::set<int64_t> widthChecks_; // windows with a width check queued
     // RageKit\Timer's timers by id; stopped ones are parked until the next event-loop turn (a tick
     // may stop its own timer).
     std::map<int64_t, std::unique_ptr<slint::Timer>> timers_;

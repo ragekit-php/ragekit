@@ -59,7 +59,7 @@ final class KitElementCompiler implements ElementCompiler
         }
         $component = $spec->selectableComponent !== null && trim($element->attributes['selectable'] ?? 'false') !== 'false' ? $spec->selectableComponent : $spec->component;
         $this->context->useKit($kit, $component);
-        $lines = [];
+        $lines = $this->context->devPlace($element);
         foreach ($spec->props as $name => $prop) {
             if (!isset($element->attributes[$name])) {
                 continue;

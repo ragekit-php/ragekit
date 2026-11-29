@@ -42,10 +42,13 @@ final class ElementDispatcher
     /** @var array<string, ElementCompiler> tag => the compiler that handles it */
     private array $compilers = [];
 
-    /** @param array<string, ClassInfo> $children short name => child component */
-    public function __construct(KitRegistry $kits, string $activeKit, array $children, ValueCompiler $values)
+    /**
+     * @param array<string, ClassInfo> $children short name => child component
+     * @param bool $dev a `ragekit dev` build (CompileContext::devPlace())
+     */
+    public function __construct(KitRegistry $kits, string $activeKit, array $children, ValueCompiler $values, bool $dev = false, string $projectRoot = '')
     {
-        $this->context = new CompileContext($kits, $activeKit, $children, $values, $this->element(...));
+        $this->context = new CompileContext($kits, $activeKit, $children, $values, $this->element(...), $dev, $projectRoot);
         $this->controlFlow = new ControlFlowCompiler($this->context);
         $this->kitElements = new KitElementCompiler($this->context);
         $stacks = new StackCompiler($this->context);

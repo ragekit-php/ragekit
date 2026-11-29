@@ -3,7 +3,9 @@
 // src/Slint/Dev does and logs every reply/message it receives to $argv[1]. Modes ($argv[2]): normal, nope, exit3,
 // open-exit3 (opens a window, closes it, exits 3), module, framed (a Window subclass's window: maximize, minimize),
 // view (page 1, a list), rows (page 2: set-rows for a collection and a list shown as images),
-// timer (a repeating timer stopped after its third tick, a one-shot, a one-shot stopped before it fires).
+// timer (a repeating timer stopped after its third tick, a one-shot, a one-shot stopped before it fires),
+// wide-<width> (page 4: a long one-line Label in a window asked to be <width> px wide, synced again
+// after a reload).
 require dirname(__DIR__, 3) . '/src/Slint/Dev/Protocol.php';
 require dirname(__DIR__, 3) . '/src/Slint/Dev/Channel.php';
 
@@ -47,7 +49,8 @@ if ($mode === 'timer') {
     exit(0);
 }
 // S and V share the window component rk-screens (pages 0 and 1); F is rk-screens-L (Window subclass L).
-$shell->send('open', match ($mode) { 'nope' => 'Nope', 'framed' => 'rk-screens-L', default => 'rk-screens' }, 'Fake', '300', '200');
+$width = str_starts_with($mode, 'wide-') ? substr($mode, 5) : '300';
+$shell->send('open', match ($mode) { 'nope' => 'Nope', 'framed' => 'rk-screens-L', default => 'rk-screens' }, 'Fake', $width, '200');
 $reply = $received(' ');
 if ($mode === 'open-exit3') {
     $shell->send('close', $reply[1]);
@@ -73,6 +76,9 @@ if ($mode === 'rows') {
     // Page 3 (X): a loop that reads no members — rows without columns.
     $shell->send('set-int', $reply[1], 'rk-page', '3');
     $shell->send('set-rows', $reply[1], 'p6', 'struct', '3', '0');
+} elseif (str_starts_with($mode, 'wide-')) {
+    $shell->send('set-int', $reply[1], 'rk-page', '4');
+    $shell->send('set-int', $reply[1], 'rk-page', '4');
 } elseif ($mode === 'view') {
     $shell->send('set-int', $reply[1], 'rk-page', '1');
     $shell->send('set-list', $reply[1], 'p2', 'php', 'slint', 'desktop');
@@ -80,5 +86,8 @@ if ($mode === 'rows') {
     $shell->send('set-string', $reply[1], 'p1', "tab\there");
 }
 $shell->send('run');
-while ($received(' ') !== null) {
+while (($message = $received(' ')) !== null) {
+    if ($message === ['reload'] && str_starts_with($mode, 'wide-')) {
+        $shell->send('set-int', $reply[1], 'rk-page', '4'); // a sync after the reload, like the real runtime's
+    }
 }

@@ -343,6 +343,21 @@ final class SlintCompilerTest extends TestCase
         self::assertStringNotContainsString('rk-on-top', $this->compile([$this->screen('T', '<Label text="x" />')])->slint);
     }
 
+    /** ragekit dev's width warning: the window's minimum width, and each kit element's place and minimum width. */
+    public function testDevElementsCarryTheirPlaceAndMinimumWidth(): void
+    {
+        $kits = KitRegistry::load([self::ROOT . '/kits/material/kit.yml'], '/rk');
+        $screen = $this->screen('S', "<VStack>\n<Card title=\"c\">\n<Label text=\"x\" />\n</Card>\n</VStack>");
+        $dev = (new SlintCompiler($kits, 'material', $this->dir, dev: true))->compile(['Demo\S' => $screen])->slint;
+        self::assertStringContainsString("    out property <length> rk-min-width: root.min-width;\n", $dev);
+        self::assertStringContainsString('@testable out property <string> rk-at: "<Card> at S.rk:2";', $dev);
+        self::assertStringContainsString('@testable out property <string> rk-at: "<Label> at S.rk:3";', $dev);
+        self::assertSame(2, substr_count($dev, '@testable out property <length> rk-mw: self.min-width;'));
+        $release = (new SlintCompiler($kits, 'material', $this->dir))->compile(['Demo\S' => $screen])->slint;
+        self::assertStringNotContainsString('rk-min-width', $release);
+        self::assertStringNotContainsString('@testable', $release);
+    }
+
     public function testBoolInTextIsConvertedToString(): void
     {
         $out = $this->compile([$this->screen('S', '<Label text="On: {show}" />', props: ['show' => 'bool'])]);

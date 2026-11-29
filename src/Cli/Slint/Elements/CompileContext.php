@@ -13,6 +13,7 @@ use RageKit\Cli\Slint\Scope;
 use RageKit\Cli\Slint\StyleProperties;
 use RageKit\Cli\Slint\StyleResolver;
 use RageKit\Cli\Slint\StyleResult;
+use RageKit\Cli\Slint\TextAttribute;
 use RageKit\Cli\Slint\ValueCompiler;
 use RageKit\Cli\Templates\ClassInfo;
 use RageKit\Cli\Templates\Element;
@@ -78,9 +79,36 @@ final class CompileContext
         public readonly array $children,
         public readonly ValueCompiler $values,
         private readonly \Closure $element,
+        /** A `ragekit dev` build: kit elements say where they are (devPlace()). */
+        private readonly bool $dev = false,
+        /** Template paths in devPlace() are relative to it. */
+        private readonly string $projectRoot = '',
     ) {
         $this->expressions = new ExpressionCompiler($values);
         $this->styles = new StyleResolver($values);
+    }
+
+    /**
+     * Dev builds only: Slint lines giving a kit element its template place ("<Label> at
+     * templates/T.rk:3") and its minimum width, which the dev shell reads through slint::testing
+     * to name the element that makes a window wider than the app asked for.
+     *
+     * @return list<string>
+     */
+    public function devPlace(Element $element): array
+    {
+        if (!$this->dev) {
+            return [];
+        }
+        $root = rtrim(str_replace('\\', '/', $this->projectRoot), '/') . '/';
+        $file = str_replace('\\', '/', $element->file);
+        if ($this->projectRoot !== '' && str_starts_with($file, $root)) {
+            $file = substr($file, strlen($root));
+        }
+        return [
+            '@testable out property <string> rk-at: ' . TextAttribute::slintString("<{$element->tag}> at $file:{$element->line}") . ';',
+            '@testable out property <length> rk-mw: self.min-width;',
+        ];
     }
 
     public function element(Element $element, Scope $scope, string $axis): string

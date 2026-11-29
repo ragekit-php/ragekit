@@ -192,6 +192,42 @@ final class ShellTest extends TestCase
         self::assertSame(2, substr_count($shellLog, 'timer 1 started'), 'the restarted PHP started its own');
     }
 
+    /** The width the app asked for (the open line's) against the content's minimum width. */
+    public function testWarnsWhenContentIsWiderThanRequested(): void
+    {
+        [$shell, $entries] = $this->buildShellAndEntries();
+        $log = "$this->dir/app.log";
+        $proc = $this->start($shell, $entries, $log, 'wide-300', stderr: "$this->dir/stderr");
+        $this->waitFor($log, "opened 1\n");
+        $this->waitFor("$this->dir/shell.log", "php ready\n");
+        fwrite($this->stdin, "reload\n");
+        $this->waitFor($log, "reload\n");
+        $this->waitForWide("$this->dir/shell.log", 300); // both syncs saw it
+        fwrite($this->stdin, "stop\n");
+        fclose($this->stdin);
+        self::assertSame(0, proc_close($proc));
+        $stderr = (string) file_get_contents("$this->dir/stderr");
+        self::assertMatchesRegularExpression("/^ragekit dev: Fake's content needs \\d+ px but the window is 300 px wide; the widest element is <Label> at templates\\/T\\.rk:3\$/m", $stderr);
+        self::assertSame(1, substr_count($stderr, "'s content needs"), $stderr);
+    }
+
+    /** The 80 W's need about 1280 px in Material's body font. */
+    public function testNoWidthWarningWhenTheWindowIsWideEnough(): void
+    {
+        [$shell, $entries] = $this->buildShellAndEntries();
+        $log = "$this->dir/app.log";
+        $proc = $this->start($shell, $entries, $log, 'wide-1500', stderr: "$this->dir/stderr");
+        $this->waitFor($log, "opened 1\n");
+        $this->waitFor("$this->dir/shell.log", "php ready\n");
+        fwrite($this->stdin, "reload\n");
+        $this->waitFor($log, "reload\n");
+        $this->waitForWide("$this->dir/shell.log", 1500);
+        fwrite($this->stdin, "stop\n");
+        fclose($this->stdin);
+        self::assertSame(0, proc_close($proc));
+        self::assertStringNotContainsString("'s content needs", (string) file_get_contents("$this->dir/stderr"));
+    }
+
     /** The demo test module's library (tests/fixtures/modules/demo), built once. */
     private function buildDemoModule(): string
     {
@@ -220,14 +256,14 @@ final class ShellTest extends TestCase
     private $stdin;
 
     /** @param array<string, string> $entries */
-    private function start(string $shell, array $entries, string $log, string $mode, array $extra = [])
+    private function start(string $shell, array $entries, string $log, string $mode, array $extra = [], ?string $stderr = null)
     {
         $command = [$shell, '--headless', '--log', "$this->dir/shell.log", ...$extra];
         foreach ($entries as $name => $entry) {
             array_push($command, '--screen', "$name=$entry");
         }
         array_push($command, '--', PHP_BINARY, self::FAKE_APP, $log, $mode);
-        $proc = proc_open($command, [0 => ['pipe', 'r'], 1 => STDOUT, 2 => STDERR], $pipes);
+        $proc = proc_open($command, [0 => ['pipe', 'r'], 1 => STDOUT, 2 => $stderr === null ? STDERR : ['file', $stderr, 'w']], $pipes);
         self::assertIsResource($proc);
         $this->stdin = $pipes[0];
         return $proc;
@@ -265,7 +301,12 @@ final class ShellTest extends TestCase
         $things = new ClassInfo('Demo\\Things', 'Things', "$project/Things.php", false, '', isCollection: true, of: 'Demo\\Thing', ofFound: true, props: ['name' => 'string']);
         $empty = new ClassInfo('Demo\\X', 'X', "$project/X.php", true, "$project/X.rk", ['things' => 'Demo\\Things']);
         file_put_contents("$project/X.rk", "<VStack>\n@foreach (\$things as \$i => \$t)\n<Label text=\"row {{ \$i }}\" />\n@endforeach\n</VStack>");
-        $classes = ['Demo\\Things' => $things, 'Demo\\X' => $empty, 'Demo\\S' => $class, 'Demo\\F' => $framed, 'Demo\\L' => $frame, 'Demo\\V' => $view, 'Demo\\Devices' => $devices, 'Demo\\W' => $rows];
+        // Z (page 4): a one-line Label that doesn't elide, so its text is its minimum width; the Card
+        // around it needs more, but the Label is what to shorten.
+        @mkdir("$project/templates");
+        file_put_contents("$project/templates/T.rk", "<VStack>\n<Card title=\"c\">\n<Label overflow=\"clip\" text=\"" . str_repeat('W', 80) . "\" />\n<Label text=\"short\" />\n</Card>\n</VStack>");
+        $wide = new ClassInfo('Demo\\Z', 'Z', "$project/Z.php", true, "$project/templates/T.rk");
+        $classes = ['Demo\\Z' => $wide, 'Demo\\Things' => $things, 'Demo\\X' => $empty, 'Demo\\S' => $class, 'Demo\\F' => $framed, 'Demo\\L' => $frame, 'Demo\\V' => $view, 'Demo\\Devices' => $devices, 'Demo\\W' => $rows];
         $out = DevViews::write(new ViewProject($classes, $kits, 'material', "$project/build/dev", $project), "$project/build/dev");
         return self::$built = [$shell, $out->entries];
     }
@@ -282,6 +323,21 @@ final class ShellTest extends TestCase
             usleep(50_000);
         }
         self::fail('the shell did not exit');
+    }
+
+    /** Waits for two width checks of window 1 (shell log "width 1 <content> <asked>") with page 4 shown: content above 1000 px. */
+    private function waitForWide(string $file, int $asked, float $timeout = 15.0): void
+    {
+        $end = microtime(true) + $timeout;
+        while (microtime(true) < $end) {
+            clearstatcache();
+            if (preg_match_all("/^width 1 \\d{4,} $asked\$/m", (string) @file_get_contents($file)) >= 2) {
+                self::assertTrue(true);
+                return;
+            }
+            usleep(50_000);
+        }
+        self::fail("waited for two wide width checks in $file:\n" . @file_get_contents($file));
     }
 
     private function waitFor(string $file, string $line, int $count = 1, float $timeout = 15.0): void

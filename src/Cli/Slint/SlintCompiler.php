@@ -112,7 +112,7 @@ final class SlintCompiler
         $this->values->useAssets($this->assets);
         $rows = new RowTypes($collections);
         $this->values->useCollections($rows);
-        $this->elements = new ElementDispatcher($this->kits, $this->activeKit, $this->children, $this->values);
+        $this->elements = new ElementDispatcher($this->kits, $this->activeKit, $this->children, $this->values, $this->dev, $this->projectRoot);
         $window = $this->windowComponent();
         $definitions = [];
         foreach ($this->childOrder() as $child) {
