@@ -477,7 +477,8 @@ window wider than the app asked for ([Errors](dev-mode.md#errors)). See
 
 `grow="true"` gives an element a share of the leftover space along its parent's direction:
 width in an `HStack`, height in a `VStack`. Every element accepts it. Above, `−` and `+` share
-the row's free width and `Reset` keeps its size.
+the row's free width and `Reset` keeps its size. An `@if` or `@foreach` whose element grows makes
+its stack stretch the same way.
 
 On the template's root element, `grow="true"` makes the content fill the window's height.
 

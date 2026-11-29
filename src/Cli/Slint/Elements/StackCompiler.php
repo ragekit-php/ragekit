@@ -50,9 +50,19 @@ final class StackCompiler implements ElementCompiler
         return $this->context->withMargin($code, $style, $element, $axis);
     }
 
-    /** Whether an element takes the leftover space: grow="true", a flex style above 0, or a <ScrollView> (unless grow="false"). */
+    /** Whether an element takes the leftover space: grow="true", a flex style above 0, or a <ScrollView> (unless grow="false"); an @if / @foreach if an element it shows does. */
     private function grows(Element $element, Scope $scope): bool
     {
+        // An @if / @foreach grows when an element it shows does.
+        $leaves = ControlFlowCompiler::leaves($element);
+        if ($leaves !== [$element]) {
+            foreach ($leaves as $leaf) {
+                if ($this->grows($leaf, $scope)) {
+                    return true;
+                }
+            }
+            return false;
+        }
         if ($this->context->flag($element, 'grow')) {
             return true;
         }

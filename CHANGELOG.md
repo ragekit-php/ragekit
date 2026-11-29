@@ -16,6 +16,10 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 - `<Text selectable="true">`: drag, double-click and triple-click select, Ctrl+C copies (both kits; not inside a View with a ContextMenu).
 - `ragekit dev` warns when a window's content is wider than the width the app asked for, naming the element and its template line (`…; the widest element is <Label> at templates/Php.rk:42`).
 
+### Fixed
+
+- A stack stretches when the element growing is inside an `@if` or `@foreach` (a ScrollView in an `@if` branch no longer collapses to an empty page).
+
 ### Changed
 
 - Apps no longer scroll on a mouse drag in a ScrollView (the wheel, the scrollbar, the keyboard and touch still do).
