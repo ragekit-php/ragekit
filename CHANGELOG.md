@@ -23,6 +23,10 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 - A stack stretches when the element growing is inside an `@if` or `@foreach` (a ScrollView in an `@if` branch no longer collapses to an empty page).
 
+### Documentation
+
+- In compiled apps, `/` between two ints truncates like C++ (72 / 74 is 0), so a Progress fed by it stays empty; use a float operand (`$done / (float) $total`) or `fdiv()` (docs/templates.md, "TypePHP and your PHP code"). An e2e check now covers a Progress in an `@if` in a window template's `@foreach` card following `Collection::set()`.
+
 ### Changed
 
 - Apps no longer scroll on a mouse drag in a ScrollView (the wheel, the scrollbar, the keyboard and touch still do).

@@ -776,7 +776,7 @@ any kit. A kit may lack one; it then falls back to the Material kit's version.
 | `Slider` | `value`, `min`, `max` | `value`: two-way `float`; range defaults to 0 to 1 |
 | `Select` | `value`, `options` | `value`: two-way `string`; `options`: a list |
 | `Image` | `source` | a file path, `$assets->…` or a bound value (see "Image" below) |
-| `Progress` | `value` | `float` from 0 to 1 |
+| `Progress` | `value` | `float` from 0 to 1 (compute it with a float operand: `/` between two ints truncates in builds, see "TypePHP and your PHP code") |
 | `Card` | `title` | holds other elements |
 | `Separator` | (none) | a thin line |
 | `Switch` | `text`, `checked` | `checked`: two-way `bool` |
@@ -1347,10 +1347,10 @@ rules you are most likely to meet:
 - A variable keeps one type. Assigning an object of another class to a variable that already
   holds one fails ("Cannot re-assign variable from …").
 - `Box` is a reserved name; don't name a class `Box`.
-- Arithmetic on `int`s works like C++: `$done / $total` with two ints divides as integers and
-  truncates (2 / 74 is 0, even assigned to a `float`), where PHP and `ragekit dev` give 0.027. Make
-  one side a float: `$done / (float) $total`, `$done / 74.0` or `fdiv($done, $total)`. A Progress
-  bound to such a value stays empty in a release build.
+- `/` between two ints divides as integers and truncates, like C++: `$done / $total` is 0 for
+  72 / 74 (even assigned to a `float`), where PHP and `ragekit dev` give 0.97. Make one side a
+  float: `$done / (float) $total`, `$done / 74.0` or `fdiv($done, $total)`. A Progress bound to such
+  a value stays empty in a release build.
 - Abstract static methods compile, but the app prints a warning at startup. Avoid them.
 - Nano builds (`ragekit: { nano: true }`) have no `eval`, `include`/`require` at runtime,
   sockets or process execution. `ctype_*` functions currently make Nano apps fail at startup.
