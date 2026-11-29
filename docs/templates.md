@@ -801,7 +801,7 @@ word, triple-click for a line) and copy it with Ctrl+C; Ctrl+A selects all of it
 selection is also the primary selection (middle-click paste). It combines with `markdown="true"`
 (links stay clickable). Selectable text takes every mouse press itself, so it can't sit in a
 `<View>` that has a `<ContextMenu>` (a build error): put a Copy item in the menu instead and call
-`Clipboard::copy($text)` from its handler.
+`Clipboard::copy($text)` from its handler (the pattern below, under ContextMenu).
 
 Selectable text is drawn with the regular weight and without italics (Slint's `StyledText` can't
 set them yet), so headings lose their weight and blockquotes their slant. `selectable` must be
@@ -927,6 +927,24 @@ no `@if`/`@foreach` among them.
 A right-click on the View opens the kit's menu at the pointer; picking an item runs its handler.
 It goes directly inside a `<View>` (one per View), and its items are fixed like DropdownMenu's.
 A right-click on a button inside the View goes to the button, not the menu.
+
+Text inside such a View can't be `selectable` (the View's press handling and the text's selection
+would fight), so offer a Copy item instead:
+
+```blade
+<ContextMenu>
+    <MenuItem text="Copy" onClick="copy($message->text)" />
+</ContextMenu>
+```
+
+```php
+public function copy(string $text): void
+{
+    \RageKit\Clipboard::copy($text);
+}
+```
+
+(The kitchen sink's Chat section does this.)
 
 ### Accordion
 

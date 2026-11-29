@@ -1,0 +1,10 @@
+# Selectable text: tests/e2e/select-text.sh (normal and --nano).
+name: selecttext
+sources:
+  - main.php
+  - src
+
+ragekit:
+  backend: slint
+  kit: shadcn
+  renderer: software

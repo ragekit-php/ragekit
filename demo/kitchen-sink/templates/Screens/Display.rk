@@ -17,6 +17,7 @@
                     <Text variant="muted">Muted</Text>
                     <Text variant="code">ragekit eject shadcn</Text>
                     <Text variant="blockquote">"Compiled, GPU-rendered, no Chromium."</Text>
+                    <Text selectable="true">Select this paragraph with the mouse and press Ctrl+C.</Text>
                 </VStack>
             </HStack>
         </Tab>

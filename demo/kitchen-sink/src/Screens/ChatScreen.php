@@ -4,6 +4,7 @@ namespace Demo\Screens;
 
 use Demo\Chat\Message;
 use Demo\Chat\Messages;
+use RageKit\Clipboard;
 use RageKit\Links;
 use RageKit\LocalTime;
 use RageKit\Timer;
@@ -91,6 +92,12 @@ final class ChatScreen extends Page
         for ($i = 0; $i < 200; $i++) {
             $this->say('Message ' . $this->next . ' of a long chat', $i % 3 === 0);
         }
+    }
+
+    /** A bubble's menu: its text onto the clipboard (bubbles aren't selectable: they have a menu). */
+    public function copy(string $text): void
+    {
+        Clipboard::copy($text);
     }
 
     /** A bubble's menu: its text back into the box. */

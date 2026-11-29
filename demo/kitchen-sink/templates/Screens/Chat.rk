@@ -16,6 +16,7 @@
                     @endif
                     <Text variant="muted">{{ $m->time }}</Text>
                     <ContextMenu>
+                        <MenuItem text="Copy" onClick="copy($m->text)" />
                         <MenuItem text="Quote" onClick="quote($m->id)" />
                         <MenuItem text="Delete" variant="destructive" onClick="remove($m->id)" />
                     </ContextMenu>
