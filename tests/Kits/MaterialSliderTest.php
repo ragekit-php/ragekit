@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace RageKit\Tests\Kits;
 
 use PHPUnit\Framework\TestCase;
+use RageKit\Cli\Slint\ThemeConfig;
+use RageKit\Cli\Slint\ThemeEmitter;
 use RageKit\Tests\Support\InstalledToolchain;
 
 /**
@@ -32,7 +34,10 @@ final class MaterialSliderTest extends TestCase
             self::assertSame(0, $code, $command . "\n" . implode("\n", $output));
             return implode("\n", $output);
         };
-        $run('SLINT_EMIT_DEBUG_INFO=1 ' . escapeshellarg("$slint/bin/slint-compiler") . ' ' . escapeshellarg("$dir/slider.slint") . ' -f cpp -L material=' . escapeshellarg($material) . ' -o ' . escapeshellarg("$dir/slider_probe.h"));
+        // The kit imports the generated @ragekit-theme library (RkBrand), as every build passes it.
+        file_put_contents("$dir/rk-theme.slint", ThemeEmitter::emit(new ThemeConfig(), null));
+        $run('SLINT_EMIT_DEBUG_INFO=1 ' . escapeshellarg("$slint/bin/slint-compiler") . ' ' . escapeshellarg("$dir/slider.slint") . ' -f cpp -L material=' . escapeshellarg($material)
+            . ' -L ragekit-theme=' . escapeshellarg("$dir/rk-theme.slint") . ' -o ' . escapeshellarg("$dir/slider_probe.h"));
         $run('g++ -std=c++20 -O0 -DSLINT_FEATURE_EXPERIMENTAL ' . escapeshellarg("$probe/slider_probe.cc") . ' -I' . escapeshellarg($dir) . ' -I' . escapeshellarg("$slint/include/slint")
             . ' -L' . escapeshellarg("$slint/lib") . ' -lslint_cpp -Wl,-rpath,' . escapeshellarg("$slint/lib") . ' -o ' . escapeshellarg("$dir/probe"));
         $out = $run(escapeshellarg("$dir/probe"));

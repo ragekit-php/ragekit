@@ -32,6 +32,26 @@ final class KitTheme
     ) {
     }
 
+    /**
+     * The globals the colour expressions read (`Shad.card` → Shad), to import from the kit's entry
+     * wherever the expressions are evaluated (app.slint). RkBrand / RkScheme come from @ragekit-theme.
+     *
+     * @return list<string>
+     */
+    public function globals(): array
+    {
+        $globals = [];
+        foreach ($this->colors as $expression) {
+            preg_match_all('/(?<![\w.-])([A-Za-z_][\w-]*)\s*\./', $expression, $m);
+            foreach ($m[1] as $name) {
+                if (!in_array($name, ['RkBrand', 'RkScheme'], true) && !in_array($name, $globals, true)) {
+                    $globals[] = $name;
+                }
+            }
+        }
+        return $globals;
+    }
+
     public static function fromArray(mixed $raw, string $where): self
     {
         if (!is_array($raw) || array_is_list($raw) && $raw !== []) {
