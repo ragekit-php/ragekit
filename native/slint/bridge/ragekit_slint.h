@@ -122,6 +122,12 @@ RK_API const char *rk_clipboard_get(size_t *len);
 RK_API const char *rk_clipboard_image(const char *folder, size_t folder_len, size_t *len);
 /** Whether the clipboard holds an image (1) or not (0). */
 RK_API int rk_clipboard_has_image(void);
+/**
+ * Every window's scheme: 0 follows the OS, 1 light, 2 dark. Kept for windows opened later (applied
+ * before they show, so a scheme set before the first window never flashes the other one). Each window
+ * reports the scheme it shows as action -4 ("1" dark, "0" light) once it opened and on every change.
+ */
+RK_API void rk_set_theme(int32_t scheme);
 RK_API void rk_run(void);
 RK_API void rk_quit(void);
 

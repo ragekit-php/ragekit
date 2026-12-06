@@ -282,6 +282,11 @@ void php_slint_window_raise(Int window, String title)
     rk_window_raise(window, title.data(), title.length());
 }
 
+void php_slint_set_theme(Int scheme)
+{
+    rk_set_theme(static_cast<int32_t>(scheme));
+}
+
 void php_slint_run()
 {
     rk_run();

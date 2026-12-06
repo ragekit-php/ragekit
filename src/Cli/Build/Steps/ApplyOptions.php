@@ -7,12 +7,13 @@ namespace RageKit\Cli\Build\Steps;
 use RageKit\Cli\Build\BuildContext;
 use RageKit\Cli\Build\Step;
 use RageKit\Cli\RageKitException;
+use RageKit\Cli\Slint\ThemeConfig;
 use RageKit\Cli\Toolchain\Platform;
 
 /**
  * Turns the app's `ragekit:` options into defines, as declared by the backend, e.g.
  * `renderer: software` + Slint's `define: RAGEKIT_SLINT_RENDERER_{VALUE}`.
- * `nano`, `kit`, `modules`, `assets`, `dev`, `links`, `icon`, `console` and `package` are core options handled by ragekit itself
+ * `nano`, `kit`, `theme`, `modules`, `assets`, `dev`, `links`, `icon`, `console` and `package` are core options handled by ragekit itself
  * (`links: [myapp]`: the URL schemes the app handles, as the define RAGEKIT_LINKS=myapp__other).
  * Options the backend doesn't know are reported and ignored (an app may target several backends).
  * On Windows the app is built for the GUI subsystem (tpc's `no-console`), so no console window
@@ -42,6 +43,10 @@ final class ApplyOptions implements Step
                     throw new RageKitException('console must be true or false');
                 }
                 $applied[] = 'console: ' . ($value ? 'on' : 'off');
+                continue;
+            }
+            if ($option === 'theme') {
+                $applied[] = 'theme: ' . ThemeConfig::fromOption($value)->scheme;
                 continue;
             }
             if ($option === 'kit') {

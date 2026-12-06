@@ -35,6 +35,7 @@ tests=(
     "Progress in collection rows (normal and Nano)|$e2e/progress-rows.sh && $e2e/progress-rows.sh --nano"
     "Multipart upload through the http module (normal and Nano)|$e2e/upload.sh && $e2e/upload.sh --nano"
     "App links, single instance (normal and Nano)|$e2e/links.sh && $e2e/links.sh --nano"
+    "Theme: light, dark and system at runtime (normal and Nano)|$e2e/theme.sh && $e2e/theme.sh --nano"
     "Timers (normal and Nano)|$e2e/timer.sh && $e2e/timer.sh --nano"
     "Crypto module (normal and Nano)|$e2e/crypto.sh && $e2e/crypto.sh --nano"
     "Tray module, an app in a fake tray (normal and Nano)|$e2e/tray.sh && $e2e/tray.sh --nano"

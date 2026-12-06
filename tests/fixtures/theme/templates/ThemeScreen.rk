@@ -1,0 +1,10 @@
+<VStack>
+    <Entry value="{{ $note }}" />
+    <HStack>
+        <Button text="Light" onClick="light" />
+        <Button text="Dark" onClick="dark" />
+        <Button text="System" onClick="system" />
+        <Button text="Second" onClick="second" />
+    </HStack>
+    <Label text="{{ $note }} {{ scheme() }}" />
+</VStack>

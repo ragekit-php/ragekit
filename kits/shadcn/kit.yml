@@ -9,6 +9,8 @@ fetch:
     sha256: a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f
     to: fonts/JetBrainsMono-Regular.ttf
 window: ShadWindow
+# Apps start dark (project.yml theme: or RageKit\Theme changes it); dark when no one has a preference.
+theme: { default: dark, unknown: dark }
 elements:
   Label:
     component: ShadLabel

@@ -20,7 +20,7 @@ final class DevViews
 {
     public static function write(ViewProject $project, string $outDir): DevOutput
     {
-        $compiled = (new SlintCompiler($project->kits, $project->activeKit, $project->projectDir, dev: true, icon: $project->icon))->compile($project->classes);
+        $compiled = (new SlintCompiler($project->kits, $project->activeKit, $project->projectDir, dev: true, icon: $project->icon, theme: $project->theme))->compile($project->classes);
         FetchDependencies::fetchUsedKits($project->kits->used($compiled->imports));
         @mkdir("$outDir/screens", 0777, true);
         $slint = $compiled->slint;
@@ -55,7 +55,7 @@ final class DevViews
             $entries[$window->name] = "$outDir/screens/{$window->name}.slint";
             $changed = GeneratedFile::write($entries[$window->name], "export { {$window->name}, RkRich, RkEmoji } from " . TextAttribute::slintString("$outDir/app.slint") . ";\n") || $changed;
         }
-        GeneratedFile::write("$outDir/screens.json", ScreensJson::emit($compiled->windows));
+        GeneratedFile::write("$outDir/screens.json", ScreensJson::emit($compiled->windows, $compiled->theme));
 
         foreach ($project->classes as $class) {
             if ($class->template !== '') {

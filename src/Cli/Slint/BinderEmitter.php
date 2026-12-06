@@ -19,8 +19,9 @@ final class BinderEmitter
      * @param string|null $rootStore the app's RootStore subclass, which $store bindings read through get()
      * @param AssetRegistry|null $assets the app's registered images: assetIndex() maps their paths
      * @param list<string> $modules the native modules the app enables: with http, fetchImage() downloads
+     * @param string $theme the scheme windows start with (Screens::theme(), RageKit\Theme::current() until set())
      */
-    public static function emit(array $windows, ?string $rootStore = null, ?AssetRegistry $assets = null, array $modules = []): string
+    public static function emit(array $windows, ?string $rootStore = null, ?AssetRegistry $assets = null, array $modules = [], string $theme = 'system'): string
     {
         $components = $pages = $news = $values = $dispatch = $helpers = [];
         foreach ($windows as $window) {
@@ -50,6 +51,7 @@ final class BinderEmitter
             'helpers' => implode("\n", $helpers),
             'assetIndex' => self::assetIndex($assets ?? AssetRegistry::empty()),
             'fetchImage' => in_array('http', $modules, true) ? self::stub('binder-fetch-image', []) : 'return false;',
+            'theme' => var_export($theme, true),
         ]);
     }
 

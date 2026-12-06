@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RageKit\Cli\Slint;
 
 use RageKit\Cli\Kits\KitRegistry;
+use RageKit\Cli\Kits\KitTheme;
 use RageKit\Cli\Slint\Elements\StackCompiler;
 use RageKit\Cli\Templates\AssetRegistry;
 use RageKit\Cli\Templates\ClassInfo;
@@ -37,7 +38,15 @@ final class SlintCompiler
         private readonly bool $dev = false,
         /** The app's icon (project.yml ragekit: icon:), absolute: every window shows it. */
         private readonly string $icon = '',
+        /** project.yml `theme:`: the scheme windows start with (else the active kit's). */
+        private readonly ThemeConfig $theme = new ThemeConfig(),
     ) {
+    }
+
+    /** The active kit's kit.yml `theme:` (a kit without one follows the OS, light without a preference). */
+    private function kitTheme(): KitTheme
+    {
+        return $this->kits->get($this->activeKit)->theme ?? new KitTheme();
     }
 
     /** A binding's Slint property type. */
@@ -163,6 +172,7 @@ final class SlintCompiler
             $windows,
             $root?->name,
             $this->assets,
+            $this->theme->resolve($this->kitTheme()->default),
         );
     }
 
@@ -321,6 +331,11 @@ final class SlintCompiler
         return Code::stub('window', [
             'name' => $model->name,
             'window' => $window,
+            'theme' => Code::stub('window-theme', [
+                'scheme' => (string) $this->theme->wire($this->kitTheme()->default),
+                'unknown' => $this->kitTheme()->unknown,
+                'unknownDark' => $this->kitTheme()->unknown === 'dark' ? 'true' : 'false',
+            ]),
             'dev' => ($this->dev ? Code::stub('window-dev', []) : '') . $this->iconLine(),
             'frameless' => $frame !== null ? Code::stub('window-frameless', []) : '',
             'properties' => implode("\n", $properties),

@@ -32,6 +32,14 @@ the window's own close button:
 
     DISPLAY=:99 tests/e2e/titlebar.sh         # also with --nano
 
+`tests/e2e/theme.sh` builds `tests/fixtures/theme` (Material) and switches `RageKit\Theme` between
+light, dark and system with two windows open, on a private D-Bus session where a stand-in portal
+(`tests/fixtures/portal/settings_portal.py`) plays the desktop's light/dark setting, so `system`
+following an OS switch live is checked too; window backgrounds by pixel, `Theme::isDark()` and the
+Entry's text from the app's output:
+
+    DISPLAY=:99 tests/e2e/theme.sh            # also with --nano
+
 `tests/e2e/timer.sh` builds `tests/fixtures/timer` in a temporary folder: a one-shot started before
 the window opens, one stopped before it fires, one that throws (reported, the app goes on) and a
 repeating timer that ticks five times, redrawing the window, then stops itself. Nano builds buffer

@@ -18,6 +18,7 @@ final class CompiledViews
      * @param list<WindowModel>     $windows   the window components; $screens are their pages
      * @param string|null           $rootStore the app's RootStore subclass (null: it has none)
      * @param AssetRegistry|null    $assets    the app's registered images (embedded as RkAssets.list)
+     * @param string                $theme     the scheme windows start with: light, dark or system
      */
     public function __construct(
         public readonly string $slint,
@@ -29,6 +30,7 @@ final class CompiledViews
         public readonly array $windows = [],
         public readonly ?string $rootStore = null,
         public readonly ?AssetRegistry $assets = null,
+        public readonly string $theme = 'system',
     ) {
     }
 }

@@ -46,6 +46,12 @@ final class Screens
         return Session::bindings()->dispatch($w, $action, $arg);
     }
 
+    /** The scheme windows start with (screens.json: project.yml theme:, else the kit's). */
+    public static function theme(): string
+    {
+        return Session::bindings()->theme();
+    }
+
     /** Dev mode reads registered images from the project folder like any file: never embedded. */
     public static function assetIndex(string $source): int
     {

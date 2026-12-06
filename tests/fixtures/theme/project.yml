@@ -1,0 +1,10 @@
+# RageKit\Theme: tests/e2e/theme.sh (normal and --nano; --kit=shadcn too).
+name: themeapp
+sources:
+  - main.php
+  - src
+
+ragekit:
+  backend: slint
+  kit: material
+  renderer: software

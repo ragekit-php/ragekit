@@ -3,6 +3,7 @@
 #include "clipboard.h"
 #include "emoji.h"
 #include "markdown.h"
+#include "scheme.h"
 #include "app.h"
 
 #include <cmath>

@@ -17,6 +17,8 @@ fetch:
 libraries:
   material: ${KIT}/library/material.slint
 window: RkWindow
+# Apps follow the OS (project.yml theme: or RageKit\Theme changes it); light when the OS has no preference.
+theme: { default: system, unknown: light }
 elements:
   Label:
     component: RkLabel

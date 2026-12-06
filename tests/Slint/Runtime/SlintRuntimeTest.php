@@ -69,6 +69,27 @@ final class SlintRuntimeTest extends TestCase
         self::assertFalse($window->maximized);
     }
 
+    public function testThemeReachesTheBridgeAndWindowsReportTheirScheme(): void
+    {
+        \RageKit\Theme::reset();
+        \RageKit\Generated\Screens::$theme = 'dark';
+        try {
+            $this->app = new RuntimeApp(); // the backend hands the build's scheme over
+            self::assertSame('dark', \RageKit\Theme::current());
+            \RageKit\Theme::set('light');
+            self::assertSame(['theme 1'], FakeHost::$calls);
+            $this->event(7, -4, '1'); // a window PHP doesn't know yet (it reports as it opens)
+            self::assertTrue(\RageKit\Theme::isDark());
+            $this->app->open(new CounterScreen(), title: 'Counter');
+            $this->event(1, -4, '0');
+            self::assertFalse(\RageKit\Theme::isDark());
+            self::assertSame([], FakeHost::$calls, 'a re-sync, nothing changed');
+        } finally {
+            \RageKit\Generated\Screens::$theme = 'system';
+            \RageKit\Theme::reset();
+        }
+    }
+
     public function testToastTickOnlyResyncs(): void
     {
         $screen = new CounterScreen();

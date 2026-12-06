@@ -39,6 +39,7 @@ abstract class App
         Links::attach($this->backend);
         LocalTime::attach($this->backend);
         Clipboard::attach($this->backend);
+        Theme::attach($this->backend);
         if (self::$base === '') {
             self::$base = $this->backend->appDir();
         }

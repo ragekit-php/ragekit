@@ -5,7 +5,8 @@
 // view (page 1, a list), rows (page 2: set-rows for a collection and a list shown as images),
 // timer (a repeating timer stopped after its third tick, a one-shot, a one-shot stopped before it fires),
 // wide-<width> (page 4: a long one-line Label in a window asked to be <width> px wide, synced again
-// after a reload).
+// after a reload), theme (RageKit\Theme::set('dark') before the first window; a second window
+// opened after a reload).
 require dirname(__DIR__, 3) . '/src/Slint/Dev/Protocol.php';
 require dirname(__DIR__, 3) . '/src/Slint/Dev/Channel.php';
 
@@ -48,6 +49,10 @@ if ($mode === 'timer') {
     }
     exit(0);
 }
+if ($mode === 'theme') {
+    // Set before any window: the window opens dark (Material would follow the OS: light headless).
+    $shell->send('set-theme', '2');
+}
 // S and V share the window component rk-screens (pages 0 and 1); F is rk-screens-L (Window subclass L).
 $width = str_starts_with($mode, 'wide-') ? substr($mode, 5) : '300';
 $shell->send('open', match ($mode) { 'nope' => 'Nope', 'framed' => 'rk-screens-L', default => 'rk-screens' }, 'Fake', $width, '200');
@@ -89,5 +94,8 @@ $shell->send('run');
 while (($message = $received(' ')) !== null) {
     if ($message === ['reload'] && str_starts_with($mode, 'wide-')) {
         $shell->send('set-int', $reply[1], 'rk-page', '4'); // a sync after the reload, like the real runtime's
+    }
+    if ($message === ['reload'] && $mode === 'theme') {
+        $shell->send('open', 'rk-screens', 'Second', '300', '200'); // its reply is logged by the loop
     }
 }

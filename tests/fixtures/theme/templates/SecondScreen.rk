@@ -1,0 +1,6 @@
+<VStack>
+    <HStack>
+        <Button text="Light" onClick="light" />
+        <Button text="System" onClick="system" />
+    </HStack>
+</VStack>

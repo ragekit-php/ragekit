@@ -51,6 +51,12 @@ final class Screens
         return 0;
     }
 
+    /** The scheme windows start with (project.yml theme:, else the kit's): light, dark or system. */
+    public static function theme(): string
+    {
+        return {{ theme }};
+    }
+
     /** The position of a registered image (App::assets()) in the embedded list, or -1. */
     public static function assetIndex(string $source): int
     {

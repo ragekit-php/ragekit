@@ -184,6 +184,10 @@ Shell::Instance Shell::create(int64_t id, const std::string &screen, const std::
     auto instance = defs_.at(screen).create();
     instance->set_property("rk-title", slint::SharedString(title));
     instance->set_property("rk-on-top", options_.onTop);
+    if (theme_ >= 0) {
+        instance->set_property("rk-theme", slint::interpreter::Value(static_cast<double>(theme_))); // before show()
+        instance->invoke("rk-apply-scheme", {});
+    }
     instance->set_callback("action", [this, id](auto args) {
         emit(id, static_cast<int>(args[0].to_number().value_or(0)), std::string(args[1].to_string().value_or("")));
         return slint::interpreter::Value();
@@ -265,6 +269,27 @@ void Shell::show(Instance &instance, const std::string &screen)
     rk::win::skip_frames_while_minimised(mutableWindow(*instance));
 }
 
+std::unique_ptr<rk::scheme::OsWatch> Shell::watchOs(const Instance &instance)
+{
+    auto os = std::make_unique<rk::scheme::OsWatch>();
+    os->watch(instance, [weak = slint::ComponentWeakHandle<slint::interpreter::ComponentInstance>(instance)](int scheme) {
+        if (auto handle = weak.lock()) {
+            (*handle)->set_property("rk-os-scheme", slint::interpreter::Value(static_cast<double>(scheme)));
+        }
+    });
+    return os;
+}
+
+void Shell::reportScheme(int64_t id)
+{
+    auto it = windows_.find(id);
+    if (it == windows_.end() || !ready_) {
+        return;
+    }
+    auto dark = it->second.instance->get_property("rk-dark");
+    emit(id, -4, dark && dark->to_bool().value_or(false) ? "1" : "0");
+}
+
 // A frameless window's rk-window(command): the same as the bridge's rk::window_command.
 void Shell::windowCommand(int64_t id, const std::string &command)
 {
@@ -344,6 +369,7 @@ void Shell::onPhpLine(unsigned generation, const std::string &line)
         int64_t id = next_++;
         Win win{screen, f[2], create(id, screen, f[2])};
         win.asked = std::stof(f[3]);
+        win.os = watchOs(win.instance);
         mutableWindow(*win.instance).set_size(slint::LogicalSize({win.asked, std::stof(f[4])}));
         show(win.instance, screen);
         windows_.emplace(id, std::move(win));
@@ -351,6 +377,17 @@ void Shell::onPhpLine(unsigned generation, const std::string &line)
         log("opened window " + std::to_string(id) + " (" + screen + ")");
         checkWidthSoon(id);
         child_.send(encode({"opened", std::to_string(id)}));
+        reportScheme(id); // a window opened before `run` reports when PHP is ready
+        return;
+    }
+    if (cmd == "set-theme" && f.size() >= 2) {
+        // RageKit\Theme::set(): every window now, and windows opened or rebuilt later.
+        theme_ = std::atoi(f[1].c_str());
+        for (auto &[id, win] : windows_) {
+            win.instance->set_property("rk-theme", slint::interpreter::Value(static_cast<double>(theme_)));
+            win.instance->invoke("rk-apply-scheme", {});
+        }
+        log("theme " + f[1]);
         return;
     }
     if (cmd == "call" && f.size() >= 2) {
@@ -469,6 +506,9 @@ void Shell::onPhpLine(unsigned generation, const std::string &line)
         }
         ready_ = true;
         log("php ready");
+        for (auto &[id, win] : windows_) {
+            reportScheme(id); // the (new) PHP learns what each window shows
+        }
         return;
     }
     if (cmd == "quit") {
@@ -739,6 +779,7 @@ void Shell::reload()
     }
     for (auto &[id, win] : windows_) {
         auto fresh = create(id, win.screen, win.title);
+        auto os = watchOs(fresh);
         auto &oldWindow = mutableWindow(*win.instance);
         auto &newWindow = mutableWindow(*fresh);
         newWindow.set_position(oldWindow.position());
@@ -746,6 +787,7 @@ void Shell::reload()
         fresh->set_property("rk-maximized", slint::interpreter::Value(win.maximized));
         show(fresh, win.screen);
         win.instance->hide();
+        win.os = std::move(os);
         win.instance = fresh;
         win.models.clear();
         win.reported = 0;
@@ -755,6 +797,9 @@ void Shell::reload()
     status("reloaded");
     if (running_) {
         child_.send(encode({"reload"}));
+        for (auto &[id, win] : windows_) {
+            reportScheme(id);
+        }
     }
 }
 

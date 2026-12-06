@@ -79,4 +79,7 @@ interface Backend
 
     /** Whether the clipboard holds an image. */
     public function clipboardHasImage(): bool;
+
+    /** Every window's scheme (see Theme): 0 follows the OS, 1 light, 2 dark; windows opened later too. */
+    public function setTheme(int $scheme): void;
 }

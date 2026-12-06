@@ -20,7 +20,7 @@ final class SlintViewGenerator implements ViewGenerator
 {
     public function generate(ViewProject $project, BuildContext $context): ViewResult
     {
-        $compiled = (new SlintCompiler($project->kits, $project->activeKit, $project->projectDir, icon: $project->icon))->compile($project->classes);
+        $compiled = (new SlintCompiler($project->kits, $project->activeKit, $project->projectDir, icon: $project->icon, theme: $project->theme))->compile($project->classes);
         foreach ($compiled->warnings as $warning) {
             $context->status->clear();
             $context->output->writeln("<comment>ragekit: $warning</comment>");
@@ -31,7 +31,7 @@ final class SlintViewGenerator implements ViewGenerator
         GeneratedFile::write("$out/views_glue.cc", GlueEmitter::emit($compiled->windows, $compiled->assets !== null && $compiled->assets->paths() !== [],
             str_contains($compiled->slint, 'RkRich.'), str_contains($compiled->slint, 'RkEmoji.')));
         $binder = "$out/RageKit_Generated_Screens.php";
-        GeneratedFile::write($binder, BinderEmitter::emit($compiled->windows, $compiled->rootStore, $compiled->assets, $project->modules));
+        GeneratedFile::write($binder, BinderEmitter::emit($compiled->windows, $compiled->rootStore, $compiled->assets, $project->modules, $compiled->theme));
 
         FetchDependencies::fetchUsedKits($project->kits->used($compiled->imports), $context->status->show(...));
         $inputs = $compiled->imports;

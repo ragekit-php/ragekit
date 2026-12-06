@@ -21,6 +21,7 @@ final class SlintBackend implements Backend
 
     public function __construct()
     {
+        \RageKit\Theme::builtWith(\RageKit\Generated\Screens::theme());
         \slint_set_dispatcher(function (int $window, int $action, string $arg): void {
             $this->dispatch($window, $action, $arg);
         });
@@ -157,6 +158,11 @@ final class SlintBackend implements Backend
         return \slint_clipboard_has_image();
     }
 
+    public function setTheme(int $scheme): void
+    {
+        \slint_set_theme($scheme);
+    }
+
     public function utcOffset(int $at): int
     {
         return \slint_utc_offset($at);
@@ -178,11 +184,15 @@ final class SlintBackend implements Backend
     /**
      * Every UI event: action 0 is the OS closing the window (the App decides: the main window
      * ends the app), -1 reports its maximised state (arg "1"/"0"), -2 is the toast timer's tick,
-     * -3 is back (Alt+Left), others run a handler; then all windows re-sync. An exception nobody
-     * caught goes to the app (App::uncaughtException()) instead of ending it.
+     * -3 is back (Alt+Left), -4 reports the scheme the window shows (arg "1" dark, "0" light: see
+     * Theme::isDark()), others run a handler; then all windows re-sync. An exception nobody caught
+     * goes to the app (App::uncaughtException()) instead of ending it.
      */
     private function dispatch(int $window, int $action, string $arg): void
     {
+        if ($action === -4) {
+            \RageKit\Theme::reported($arg === '1');
+        }
         $target = $this->windows[$window] ?? null;
         if ($target === null) {
             return;
@@ -196,6 +206,8 @@ final class SlintBackend implements Backend
                 // A toast tick: no handler; the re-sync below drops expired toasts.
             } elseif ($action === -3) {
                 $target->back();
+            } elseif ($action === -4) {
+                // The scheme the window shows (taken above): bindings reading Theme::isDark() re-sync below.
             } else {
                 $target->handle($action, $arg);
             }

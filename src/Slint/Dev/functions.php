@@ -118,6 +118,12 @@ function slint_open_url(string $url): string
     return $code === 0 ? '' : "couldn't open the browser";
 }
 
+/** RageKit\Theme::set(): the shell sets every window's scheme, and those it opens or rebuilds later. */
+function slint_set_theme(int $scheme): void
+{
+    Session::channel()->send('set-theme', (string) $scheme);
+}
+
 /** The shell runs the timer and sends its ticks as "@timer" module events. */
 function slint_timer_start(int $id, int $milliseconds, bool $repeat): void
 {
