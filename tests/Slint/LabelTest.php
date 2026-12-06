@@ -165,7 +165,7 @@ final class LabelTest extends TestCase
                 $out = $this->compile($rk, $kit);
                 file_put_contents("$this->dir/app.slint", $out->slint);
                 $command = [$compiler, "$this->dir/app.slint", '-f', 'cpp', '-o', "$this->dir/app.h"];
-                foreach ($out->libraries as $name => $path) {
+                foreach ($out->librariesIn(dirname($command[1])) as $name => $path) {
                     array_push($command, '-L', "$name=$path");
                 }
                 $lines = [];

@@ -10,7 +10,28 @@ fetch:
     to: fonts/JetBrainsMono-Regular.ttf
 window: ShadWindow
 # Apps start dark (project.yml theme: or RageKit\Theme changes it); dark when no one has a preference.
-theme: { default: dark, unknown: dark }
+# colors: the kit's colour for every theme name (docs/kits.md); app styles name them as theme.<name>.
+theme:
+  default: dark
+  unknown: dark
+  colors:
+    background: Shad.background
+    foreground: Shad.foreground
+    card: Shad.card
+    card-foreground: Shad.foreground
+    muted: Shad.secondary
+    muted-foreground: Shad.muted
+    border: Shad.border
+    input: Shad.border
+    ring: Shad.muted
+    primary: Shad.primary
+    primary-foreground: Shad.primary-foreground
+    secondary: Shad.secondary
+    secondary-foreground: Shad.foreground
+    accent: Shad.hover
+    accent-foreground: Shad.foreground
+    destructive: Shad.destructive
+    destructive-foreground: Shad.foreground
 elements:
   Label:
     component: ShadLabel

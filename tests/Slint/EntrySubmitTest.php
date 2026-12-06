@@ -39,7 +39,7 @@ final class EntrySubmitTest extends TestCase
             self::assertStringContainsString('max-rows: 5;', $out->slint);
             file_put_contents("$dir/app.slint", $out->slint);
             $command = [$compiler, "$dir/app.slint", '-f', 'cpp', '-o', "$dir/app.h"];
-            foreach ($out->libraries as $name => $path) {
+            foreach ($out->librariesIn(dirname($command[1])) as $name => $path) {
                 array_push($command, '-L', "$name=$path");
             }
             exec(implode(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $lines, $code);

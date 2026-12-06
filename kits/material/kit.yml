@@ -18,7 +18,28 @@ libraries:
   material: ${KIT}/library/material.slint
 window: RkWindow
 # Apps follow the OS (project.yml theme: or RageKit\Theme changes it); light when the OS has no preference.
-theme: { default: system, unknown: light }
+# colors: MaterialPalette's role for every theme name (docs/kits.md); app styles name them as theme.<name>.
+theme:
+  default: system
+  unknown: light
+  colors:
+    background: MaterialPalette.background
+    foreground: MaterialPalette.on_background
+    card: MaterialPalette.surface_container
+    card-foreground: MaterialPalette.on_surface
+    muted: MaterialPalette.surface_variant
+    muted-foreground: MaterialPalette.on_surface_variant
+    border: MaterialPalette.outline_variant
+    input: MaterialPalette.outline
+    ring: MaterialPalette.primary
+    primary: MaterialPalette.primary
+    primary-foreground: MaterialPalette.on_primary
+    secondary: MaterialPalette.secondary_container
+    secondary-foreground: MaterialPalette.on_secondary_container
+    accent: MaterialPalette.surface_container_highest
+    accent-foreground: MaterialPalette.on_surface
+    destructive: MaterialPalette.error
+    destructive-foreground: MaterialPalette.on_error
 elements:
   Label:
     component: RkLabel

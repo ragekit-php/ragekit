@@ -46,7 +46,9 @@ final class ApplyOptions implements Step
                 continue;
             }
             if ($option === 'theme') {
-                $applied[] = 'theme: ' . ThemeConfig::fromOption($value)->scheme;
+                $theme = ThemeConfig::fromOption($value);
+                $applied[] = 'theme: ' . ($theme->scheme !== '' ? $theme->scheme : "the kit's scheme")
+                    . ($theme->light !== [] || $theme->dark !== [] ? ' + colours' : '');
                 continue;
             }
             if ($option === 'kit') {

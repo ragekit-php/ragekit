@@ -173,6 +173,7 @@ final class SlintCompiler
             $root?->name,
             $this->assets,
             $this->theme->resolve($this->kitTheme()->default),
+            ThemeEmitter::emit($this->theme, $this->kits->get($this->activeKit)->theme),
         );
     }
 
@@ -333,8 +334,6 @@ final class SlintCompiler
             'window' => $window,
             'theme' => Code::stub('window-theme', [
                 'scheme' => (string) $this->theme->wire($this->kitTheme()->default),
-                'unknown' => $this->kitTheme()->unknown,
-                'unknownDark' => $this->kitTheme()->unknown === 'dark' ? 'true' : 'false',
             ]),
             'dev' => ($this->dev ? Code::stub('window-dev', []) : '') . $this->iconLine(),
             'frameless' => $frame !== null ? Code::stub('window-frameless', []) : '',

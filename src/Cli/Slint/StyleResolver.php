@@ -227,13 +227,23 @@ final class StyleResolver
 
     private function color(string $property, mixed $value, Element $element, string $where): string
     {
+        return self::colorLiteral($value)
+            ?? throw TemplateException::at($element, "{$where}$property '" . (is_scalar($value) ? $value : gettype($value)) . "' " . self::NOT_A_COLOR);
+    }
+
+    /** How a value that isn't a colour is reported (after the value). */
+    public const NOT_A_COLOR = "isn't a colour; use #rgb, #rrggbb, #rrggbbaa, rgb(), rgba() or transparent";
+
+    /** A literal colour as Slint writes it (#rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), transparent), else null. */
+    public static function colorLiteral(mixed $value): ?string
+    {
         $text = is_string($value) ? trim($value) : '';
         if ($text === 'transparent'
             || preg_match('/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $text) === 1
             || preg_match('/^rgba?\(\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*){2,3}\)$/', $text) === 1) {
             return $text;
         }
-        throw TemplateException::at($element, "{$where}$property '" . (is_scalar($value) ? $value : gettype($value)) . "' isn't a colour; use #rgb, #rrggbb, #rrggbbaa, rgb(), rgba() or transparent");
+        return null;
     }
 
     private function weight(string $property, mixed $value, Element $element, string $where): string

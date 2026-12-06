@@ -77,7 +77,7 @@ final class EjectTest extends TestCase
         }
         file_put_contents("$this->project/app.slint", $out->slint);
         $command = [$compiler, "$this->project/app.slint", '-f', 'cpp', '-o', "$this->project/app.h"];
-        foreach ($out->libraries as $name => $path) {
+        foreach ($out->librariesIn(dirname($command[1])) as $name => $path) {
             array_push($command, '-L', "$name=$path");
         }
         exec(implode(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $lines, $code);

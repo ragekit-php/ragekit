@@ -36,8 +36,28 @@ final class DevViewsTest extends TestCase
         self::assertSame('S', json_decode((string) file_get_contents($result->screensJson), true)['windows'][0]['pages'][0]['name']);
         self::assertContains("$dir/S.rk", $result->watch);
         self::assertContains("$root/kits/material/rk-material.slint", $result->watch);
+        // The generated @ragekit-theme library, its imports made absolute.
+        self::assertStringContainsString("import { RkScheme, RkBrand } from \"$out/rk-theme.slint\";", $app);
+        self::assertStringNotContainsString('"@ragekit-theme"', $app);
+        self::assertStringContainsString('export global RkBrand', (string) file_get_contents("$out/rk-theme.slint"));
         self::assertTrue($result->changed);
         $again = DevViews::write(new ViewProject(['Demo\\S' => $class], $kits, 'material', $out, $dir), $out);
         self::assertFalse($again->changed, 'nothing the shell loads changed');
+    }
+
+    public function testKitCopiesImportTheThemeLibraryByPath(): void
+    {
+        $out = sys_get_temp_dir() . '/rk-dev-' . uniqid();
+        $dir = sys_get_temp_dir() . '/rk-devsrc-' . uniqid();
+        mkdir("$dir/kits/k", 0777, true);
+        file_put_contents("$dir/kits/k/kit.yml", "name: k\nentry: k.slint\nelements:\n  Box:\n    component: KBox\n");
+        file_put_contents("$dir/kits/k/k.slint", "import { RkBrand } from \"@ragekit-theme\";\nexport component KBox inherits Rectangle { background: RkBrand.primary; }\n");
+        file_put_contents("$dir/S.rk", '<VStack xmlns:k="k"><k:Box /></VStack>');
+        $class = new ClassInfo('Demo\\S', 'S', "$dir/S.php", true, "$dir/S.rk");
+        $root = (string) realpath(self::ROOT);
+        $kits = KitRegistry::load(["$dir/kits/k/kit.yml", self::ROOT . '/kits/material/kit.yml'], $root);
+        DevViews::write(new ViewProject(['Demo\\S' => $class], $kits, 'k', $out, $dir), $out);
+        self::assertStringContainsString("import { RkBrand } from \"$out/rk-theme.slint\";", (string) file_get_contents("$out/kits/k/k.slint"));
+        exec('rm -rf ' . escapeshellarg($dir) . ' ' . escapeshellarg($out));
     }
 }

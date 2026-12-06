@@ -13,8 +13,8 @@ public function rk-apply-scheme() {
     Palette.color-scheme = root.rk-scheme;
 }
 changed rk-scheme => { root.rk-apply-scheme(); }
-// What the window shows (Theme::isDark()); with no preference anywhere, the kit's choice ({{ unknown }}).
-out property <bool> rk-dark: Palette.color-scheme == ColorScheme.dark || (Palette.color-scheme == ColorScheme.unknown && {{ unknownDark }});
+// What the window shows (Theme::isDark()): RkScheme in the generated @ragekit-theme (rk-theme.slint).
+out property <bool> rk-dark: RkScheme.dark;
 changed rk-dark => { root.action(-4, root.rk-dark ? "1" : "0"); }
 init => {
     if (root.rk-theme != 0) {

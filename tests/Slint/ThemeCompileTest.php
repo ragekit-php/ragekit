@@ -51,6 +51,9 @@ final class ThemeCompileTest extends TestCase
         self::assertStringContainsString('in property <int> rk-os-scheme;', $dark->slint);
         self::assertStringContainsString('root.action(-4, root.rk-dark ? "1" : "0");', $dark->slint);
         self::assertStringContainsString('import { Palette } from "std-widgets.slint";', $dark->slint);
+        // One source of truth for what the window shows: the generated library's RkScheme.
+        self::assertStringContainsString('import { RkScheme, RkBrand } from "@ragekit-theme";', $dark->slint);
+        self::assertStringContainsString('out property <bool> rk-dark: RkScheme.dark;', $dark->slint);
         self::assertSame('dark', $dark->theme);
 
         // Unset: the kit's default (kit.yml theme: default).
@@ -63,16 +66,16 @@ final class ThemeCompileTest extends TestCase
         self::assertStringContainsString('in property <int> rk-theme: 1;', $this->compile('shadcn', ThemeConfig::fromOption('light'))->slint);
 
         // Unknown OS scheme (no preference): Material shows light, shadcn dark.
-        self::assertMatchesRegularExpression('/rk-dark: .*ColorScheme\.unknown && false/', $material->slint);
-        self::assertMatchesRegularExpression('/rk-dark: .*ColorScheme\.unknown && true/', $shadcn->slint);
+        self::assertMatchesRegularExpression('/dark: .*ColorScheme\.unknown && false/', $material->themeSlint);
+        self::assertMatchesRegularExpression('/dark: .*ColorScheme\.unknown && true/', $shadcn->themeSlint);
     }
 
     public function testKitThemeDefaults(): void
     {
         $root = (string) realpath(self::ROOT);
         $kits = KitRegistry::load(["$root/kits/material/kit.yml", "$root/kits/shadcn/kit.yml"], $root);
-        self::assertEquals(new KitTheme('system', 'light'), $kits->get('material')->theme);
-        self::assertEquals(new KitTheme('dark', 'dark'), $kits->get('shadcn')->theme);
+        self::assertSame(['system', 'light'], [$kits->get('material')->theme?->default, $kits->get('material')->theme?->unknown]);
+        self::assertSame(['dark', 'dark'], [$kits->get('shadcn')->theme?->default, $kits->get('shadcn')->theme?->unknown]);
 
         // A kit without theme: (an ejected 0.10 kit) follows the OS, light when it has no preference.
         $kitDir = "$this->dir/bare";
@@ -88,7 +91,7 @@ final class ThemeCompileTest extends TestCase
         self::assertNull($bare->get('bare')->theme);
         $out = $this->compile('bare', null, $bare);
         self::assertStringContainsString('in property <int> rk-theme: 0;', $out->slint);
-        self::assertMatchesRegularExpression('/rk-dark: .*ColorScheme\.unknown && false/', $out->slint);
+        self::assertMatchesRegularExpression('/dark: .*ColorScheme\.unknown && false/', $out->themeSlint);
     }
 
     public function testBuildSchemeReachesTheBinderAndScreensJson(): void
@@ -126,7 +129,7 @@ final class ThemeCompileTest extends TestCase
             $out = $this->compile($kit, $theme);
             file_put_contents("$this->dir/app.slint", $out->slint);
             $command = [$compiler, "$this->dir/app.slint", '-f', 'cpp', '-o', "$this->dir/app.h"];
-            foreach ($out->libraries as $name => $path) {
+            foreach ($out->librariesIn(dirname($command[1])) as $name => $path) {
                 array_push($command, '-L', "$name=$path");
             }
             $lines = [];
