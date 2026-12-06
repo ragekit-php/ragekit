@@ -128,7 +128,7 @@ final class ImageCompileTest extends TestCase
     public function testLightTwinSwitchesWithTheScheme(): void
     {
         $out = $this->compileTwinned('<Image source="{{ $assets->images->logo }}" />');
-        self::assertStringContainsString('source: RkScheme.dark ? @image-url("' . $this->dir . '/assets/logo.png") : @image-url("' . $this->dir . '/assets/logo-light.png");', $out->slint);
+        self::assertStringContainsString('source: (RkScheme.dark ? @image-url("' . $this->dir . '/assets/logo.png") : @image-url("' . $this->dir . '/assets/logo-light.png"));', $out->slint);
     }
 
     public function testLightTwinStillAddressable(): void
@@ -147,6 +147,13 @@ final class ImageCompileTest extends TestCase
         $out = $this->compileTwinned('<Image source="{{ $cover }}" fallback="{{ $assets->images->logo }}" />');
         self::assertStringContainsString('? root.', $out->slint);
         self::assertStringContainsString('RkScheme.dark ? @image-url', $out->slint);
+    }
+
+    public function testTwinnedSourceWithFallbackIsNotWrapped(): void
+    {
+        $out = $this->compileTwinned("<VStack>\n<Image source=\"{{ \$assets->images->logo }}\" fallback=\"{{ \$assets->images->logoLight }}\" />\n<ImageViewer source=\"{{ \$assets->images->logo }}\" fallback=\"{{ \$assets->images->logoLight }}\" />\n</VStack>");
+        self::assertStringNotContainsString('.width > 0', $out->slint);
+        self::assertStringContainsString('(RkScheme.dark ? @image-url', $out->slint);
     }
 
     public function testUnknownAsset(): void
