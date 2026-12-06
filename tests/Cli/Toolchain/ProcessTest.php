@@ -82,4 +82,16 @@ final class ProcessTest extends TestCase
         self::assertSame([[3, "broken\n"]], $results);
         self::assertFileDoesNotExist("$this->dir/ran");
     }
+
+    /** Output goes through a temporary file (Windows can't poll pipes): big output, exit codes, nothing left behind. */
+    public function testCaptureKeepsBigOutputAndTheExitCodeAndCleansUp(): void
+    {
+        $before = glob(sys_get_temp_dir() . '/rk-out-*') ?: [];
+        $process = new Process(['PATH' => (string) getenv('PATH')]);
+        [$code, $output] = $process->capture(['sh', '-c', 'head -c 300000 /dev/zero | tr "\\0" x; echo; echo err >&2; exit 7'], $this->dir);
+        self::assertSame(7, $code);
+        self::assertSame(300000 + strlen("\nerr\n"), strlen($output));
+        self::assertStringEndsWith("x\nerr\n", $output);
+        self::assertSame($before, glob(sys_get_temp_dir() . '/rk-out-*') ?: []);
+    }
 }

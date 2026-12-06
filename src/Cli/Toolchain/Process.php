@@ -36,27 +36,23 @@ final class Process
 
     /**
      * Collects stdout + stderr. $tick, if given, is called with the whole seconds elapsed each
-     * time another second passes (not on Windows, where proc_open pipes can't be polled).
+     * time another second passes.
      *
      * @param (callable(int): void)|null $tick
      * @return array{int, string} exit code, output
      */
     public function capture(array $command, string $cwd, ?callable $tick = null): array
     {
-        $process = proc_open($this->resolve($command), [0 => STDIN, 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd, $this->env);
-        if (!is_resource($process)) {
-            throw new RageKitException('could not start ' . $command[0]);
-        }
-        $output = $tick === null || Platform::isWindows()
-            ? (string) stream_get_contents($pipes[1])
-            : self::readTicking($pipes[1], $tick);
-        fclose($pipes[1]);
-        return [proc_close($process), $output];
+        return $this->captureAll([$command], $cwd, 1, $tick)[0];
     }
 
     /**
      * Runs the commands, up to $jobs at a time, each with stdout + stderr collected. Stops starting
-     * new ones after one fails. Not on Windows (its pipes can't be polled): there they run one by one.
+     * new ones after one fails.
+     *
+     * Output goes to a temporary file per command, not a pipe, and the processes are polled:
+     * Windows pipes can't be waited on (stream_select), so with pipes Windows got no seconds
+     * counter and no parallel jobs, and a pipe nobody reads could also fill up and stall the tool.
      *
      * @param list<list<string>>         $commands
      * @param (callable(int): void)|null $tick
@@ -64,80 +60,57 @@ final class Process
      */
     public function captureAll(array $commands, string $cwd, int $jobs, ?callable $tick = null): array
     {
-        if (Platform::isWindows() || $jobs <= 1) {
-            $results = [];
-            foreach ($commands as $command) {
-                $results[] = $result = $this->capture($command, $cwd, $tick);
-                if ($result[0] !== 0) {
-                    break;
-                }
-            }
-            return $results;
-        }
+        $jobs = max(1, $jobs);
         $results = [];
-        /** @var array<int, array{resource, resource}> $running index => process, its output pipe */
+        /** @var array<int, array{resource, string}> $running index => process, its output file */
         $running = [];
-        $output = [];
         $next = 0;
         $failed = false;
         $start = hrtime(true);
         $reported = 0;
-        while ((!$failed && $next < count($commands)) || $running !== []) {
-            while (!$failed && $next < count($commands) && count($running) < $jobs) {
-                $process = proc_open($this->resolve($commands[$next]), [0 => STDIN, 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd, $this->env);
-                if (!is_resource($process)) {
-                    throw new RageKitException('could not start ' . $commands[$next][0]);
+        try {
+            while ((!$failed && $next < count($commands)) || $running !== []) {
+                while (!$failed && $next < count($commands) && count($running) < $jobs) {
+                    $file = (string) tempnam(sys_get_temp_dir(), 'rk-out-');
+                    $process = proc_open($this->resolve($commands[$next]), [0 => STDIN, 1 => ['file', $file, 'w'], 2 => ['redirect', 1]], $pipes, $cwd, $this->env);
+                    if (!is_resource($process)) {
+                        @unlink($file);
+                        throw new RageKitException('could not start ' . $commands[$next][0]);
+                    }
+                    $running[$next] = [$process, $file];
+                    $next++;
                 }
-                stream_set_blocking($pipes[1], false);
-                $running[$next] = [$process, $pipes[1]];
-                $output[$next] = '';
-                $next++;
-            }
-            $read = array_map(fn(array $entry) => $entry[1], array_values($running));
-            $none = null;
-            @stream_select($read, $none, $none, 0, 200_000);
-            foreach ($running as $index => [$process, $pipe]) {
-                $output[$index] .= (string) fread($pipe, 65536);
-                if (feof($pipe)) {
-                    fclose($pipe);
-                    $results[$index] = [proc_close($process), $output[$index]];
-                    $failed = $failed || $results[$index][0] !== 0;
+                foreach ($running as $index => [$process, $file]) {
+                    $status = proc_get_status($process);
+                    if ($status['running']) {
+                        continue;
+                    }
+                    // proc_get_status() reports the exit code only once; proc_close() then says -1.
+                    $code = (int) $status['exitcode'];
+                    proc_close($process);
+                    $results[$index] = [$code, (string) @file_get_contents($file)];
+                    @unlink($file);
+                    $failed = $failed || $code !== 0;
                     unset($running[$index]);
                 }
+                $seconds = intdiv(hrtime(true) - $start, 1_000_000_000);
+                if ($tick !== null && $seconds > $reported) {
+                    $reported = $seconds;
+                    $tick($seconds);
+                }
+                if ($running !== []) {
+                    usleep(50_000);
+                }
             }
-            $seconds = intdiv(hrtime(true) - $start, 1_000_000_000);
-            if ($tick !== null && $seconds > $reported) {
-                $reported = $seconds;
-                $tick($seconds);
+        } finally {
+            foreach ($running as [$process, $file]) {
+                proc_terminate($process);
+                proc_close($process);
+                @unlink($file);
             }
         }
         ksort($results);
         return array_values($results);
-    }
-
-    /**
-     * @param resource            $pipe
-     * @param callable(int): void $tick
-     */
-    private static function readTicking($pipe, callable $tick): string
-    {
-        stream_set_blocking($pipe, false);
-        $start = hrtime(true);
-        $output = '';
-        $reported = 0;
-        while (!feof($pipe)) {
-            $read = [$pipe];
-            $none = null;
-            if ((int) @stream_select($read, $none, $none, 0, 200_000) > 0) {
-                $output .= (string) fread($pipe, 65536);
-            }
-            $seconds = intdiv(hrtime(true) - $start, 1_000_000_000);
-            if ($seconds > $reported) {
-                $reported = $seconds;
-                $tick($seconds);
-            }
-        }
-        return $output;
     }
 
     /**
