@@ -33,7 +33,7 @@ final class DevAppTest extends TestCase
         ]]]));
         file_put_contents("$dir/Counter.php", "<?php\nnamespace App;\nfinal class Counter extends \\RageKit\\Screen { public int \$count = 0; public string \$name = ''; public function add(): void { \$this->count++; } }\n");
         file_put_contents("$dir/Stores.php", "<?php\nnamespace App;\n"
-            . "final class Session extends \\RageKit\\Store { public string \$userName = ''; public function signIn(string \$n): void { \$this->userName = \$n; } }\n"
+            . "final class Session extends \\RageKit\\Store { public string \$userName = ''; public function signIn(string \$n): void { \$this->userName = \$n; \\RageKit\\Theme::set('dark'); } }\n"
             . "final class AppStore extends \\RageKit\\RootStore { public Session \$session; public function __construct() { parent::__construct(); \$this->session = new Session(); } }\n"
             . "final class CounterApp extends \\RageKit\\App {\n"
             . "    protected function firstScreen(): \\RageKit\\Screen { return new Counter(); }\n"
@@ -60,6 +60,7 @@ final class DevAppTest extends TestCase
         self::assertSame(['set-int', '1', 'p1', '1'], $read());
         fwrite($shell, Protocol::encode('event', '1', '2', "Ann\t✓"));
         fwrite($shell, Protocol::encode('event', '1', '3', 'ann'));
+        self::assertSame(['set-theme', '2'], $read(), 'the store action chose the dark scheme');
         self::assertSame(['set-string', '1', 'p3', 'ann'], $read(), 'a store action, then its value');
         fwrite($shell, Protocol::encode('reload'));
         self::assertSame(['set-int', '1', 'rk-page', '0'], $read(), 'reload pushes everything again');
@@ -75,6 +76,7 @@ final class DevAppTest extends TestCase
         self::assertSame(['session' => ['userName' => 'ann']], $state['stores'] ?? null);
 
         [$proc, $pipes, $read, $shell] = $this->start($dir, restart: true);
+        self::assertSame(['set-theme', '2'], $read(), 'the chosen scheme is back before the first window');
         self::assertSame(['open', 'rk-screens', 'C', '300', '200'], $read());
         fwrite($shell, Protocol::encode('opened', '1'));
         self::assertSame(['set-int', '1', 'rk-page', '0'], $read());

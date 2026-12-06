@@ -31,6 +31,10 @@ global RkMat {
     out property <color> accent-foreground: RkBrand.has-accent-foreground ? RkBrand.accent-foreground : MaterialPalette.on_surface;
     out property <color> destructive: RkBrand.has-destructive ? RkBrand.destructive : MaterialPalette.error;
     out property <color> destructive-foreground: RkBrand.has-destructive-foreground ? RkBrand.destructive-foreground : MaterialPalette.on_error;
+    // The destructive Alert: Material's error container, or a tint of the brand's destructive colour.
+    out property <color> destructive-container: RkBrand.has-destructive ? RkBrand.destructive.with-alpha(0.15) : MaterialPalette.error_container;
+    out property <color> on-destructive-container: RkBrand.has-destructive ? RkBrand.destructive : MaterialPalette.on_error_container;
+    out property <color> dialog: RkBrand.has-card ? RkBrand.card : MaterialPalette.surface_container_high;
 }
 
 export component RkWindow inherits MaterialWindow { }
@@ -567,19 +571,19 @@ export component RkAlert inherits Rectangle {
     in property <string> text;
     in property <string> variant: "default";
     border-radius: 12px;
-    background: root.variant == "destructive" ? MaterialPalette.error_container : RkMat.accent;
+    background: root.variant == "destructive" ? RkMat.destructive-container : RkMat.accent;
     VerticalLayout {
         padding: 16px;
         spacing: 4px;
         if root.title != "" : MaterialText {
             text: root.title;
             style: MaterialTypography.title_small;
-            color: root.variant == "destructive" ? MaterialPalette.on_error_container : RkMat.accent-foreground;
+            color: root.variant == "destructive" ? RkMat.on-destructive-container : RkMat.accent-foreground;
         }
         MaterialText {
             text: root.text;
             style: MaterialTypography.body_medium;
-            color: root.variant == "destructive" ? MaterialPalette.on_error_container : RkMat.muted-foreground;
+            color: root.variant == "destructive" ? RkMat.on-destructive-container : RkMat.muted-foreground;
             wrap: word-wrap;
         }
     }
@@ -908,7 +912,7 @@ export component RkDialog inherits Rectangle {
             y: (root.height - self.height) / 2;
             width: min(root.width * 0.9, max(320px, content.preferred-width));
             height: content.preferred-height;
-            background: MaterialPalette.surface_container_high;
+            background: RkMat.dialog;
             border-radius: 28px;
             TouchArea { } // clicks on the panel don't reach the scrim
             content := VerticalLayout {

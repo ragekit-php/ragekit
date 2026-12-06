@@ -32,7 +32,8 @@ without `theme:` keeps building, but `theme.<name>` in styles is a build error w
     are part of the kit contract; an unknown name is a build error listing them.
   - Brand colours: `theme: { scheme, light: {…}, dark: {…} }` overrides kit colours per scheme and
     adds the app's own names (`theme.success`). shadcn draws its elements with them; with Material
-    they reach app styles and the parts RageKit draws, not the Material library's own components.
+    they reach app styles and the parts RageKit draws (the destructive button and Alert, the Dialog
+    panel, Select, menus, …), not the Material library's own components.
   - Images: `LOGO_LIGHT` in an `App::assets()` class shows instead of `LOGO` while the scheme is
     light.
   - For kit authors: kit.yml `theme: { default, unknown, colors }` and the generated `@ragekit-theme`

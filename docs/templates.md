@@ -826,7 +826,9 @@ final class Settings extends Store
     public function scheme(): string
     {
         $saved = is_file($this->file) ? json_decode((string) file_get_contents($this->file), true) : null;
-        return is_array($saved) && is_string($saved['scheme'] ?? null) ? $saved['scheme'] : Theme::SYSTEM;
+        $scheme = is_array($saved) ? ($saved['scheme'] ?? null) : null;
+        // A hand-edited file mustn't stop the app starting: Theme::set() throws on an unknown name.
+        return in_array($scheme, [Theme::LIGHT, Theme::DARK, Theme::SYSTEM], true) ? $scheme : Theme::SYSTEM;
     }
 
     public function setScheme(string $scheme): void
@@ -881,7 +883,9 @@ ragekit:
 - shadcn draws its own elements with your colours (buttons, focus rings, …). Material can't
   pass them on to the components of Slint's Material library (its buttons, text fields, switches,
   sliders and progress bars: their palette is private); your styles and the parts RageKit draws
-  itself (the destructive button, Select, Alert, menus, the title bar's buttons, …) use them.
+  itself (the destructive button, Select, Alert, the Dialog panel, menus, the title bar's buttons,
+  …) use them. A destructive Alert and button use `destructive`; the Dialog panel uses `card`.
+- `ragekit dev` doesn't watch project.yml: after editing its `theme:`, restart the dev session.
 
 ### Images
 
