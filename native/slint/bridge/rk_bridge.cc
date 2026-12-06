@@ -11,6 +11,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 #endif
 
 #include <atomic>
@@ -25,6 +27,43 @@
 #include <vector>
 
 namespace {
+
+#ifdef _WIN32
+// Apps are built for the Windows (GUI) subsystem, so Explorer opens no console with them. Started
+// from a terminal, they print there anyway: when stdout isn't redirected (ragekit run passes its
+// own handles), attach to the parent's console and point stdout/stderr (the C runtime's fds 1 and
+// 2, shared by PHP and the bridge, and the Win32 handles Slint's Rust code writes to) at it.
+// Runs when the exe loads the bridge, before any PHP code. With `ragekit: { console: true }` the
+// app has its own console and this does nothing.
+struct ParentConsole {
+    ParentConsole()
+    {
+        if (GetConsoleWindow() != nullptr) {
+            return;
+        }
+        HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (out != nullptr && out != INVALID_HANDLE_VALUE) {
+            return;
+        }
+        if (!AttachConsole(ATTACH_PARENT_PROCESS)) {
+            return; // started from Explorer: nowhere to print
+        }
+        HANDLE console = CreateFileW(L"CONOUT$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                     nullptr, OPEN_EXISTING, 0, nullptr);
+        if (console == INVALID_HANDLE_VALUE) {
+            return;
+        }
+        SetStdHandle(STD_OUTPUT_HANDLE, console);
+        SetStdHandle(STD_ERROR_HANDLE, console);
+        int fd = _open_osfhandle(reinterpret_cast<intptr_t>(console), _O_TEXT);
+        if (fd >= 0) {
+            _dup2(fd, 1);
+            _dup2(fd, 2);
+        }
+    }
+};
+ParentConsole parentConsole;
+#endif
 
 std::map<int64_t, std::unique_ptr<rk::Instance>> windows;
 std::vector<std::unique_ptr<rk::Instance>> parked;

@@ -118,6 +118,25 @@ final class PrepareModulesTest extends TestCase
         self::assertContains('RAGEKIT_LINKS=devnull__my.app+x', $context->config['defines']);
     }
 
+    public function testWindowsBuildsHaveNoConsoleUnlessAsked(): void
+    {
+        self::assertTrue(ApplyOptions::noConsole([], false, true));
+        self::assertFalse(ApplyOptions::noConsole([], true, true));
+        self::assertNull(ApplyOptions::noConsole(['no-console' => false], false, true), "the app's own no-console wins");
+        self::assertNull(ApplyOptions::noConsole([], false, false), 'Linux and macOS have no console subsystem');
+    }
+
+    public function testConsoleIsACoreOption(): void
+    {
+        $context = $this->context("  console: true\n");
+        $summary = (new ApplyOptions())->run($context);
+        self::assertStringContainsString('console: on', $summary);
+        self::assertStringNotContainsString('ignored', $summary);
+        $this->expectException(RageKitException::class);
+        $this->expectExceptionMessage('console must be true or false');
+        (new ApplyOptions())->run($this->context("  console: yes please\n"));
+    }
+
     /** @return iterable<array{0: string, 1: string}> */
     public static function badLinks(): iterable
     {

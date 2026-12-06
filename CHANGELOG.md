@@ -16,6 +16,9 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 - 0.10.0 regression: Labels in cards side by side inside a ScrollView failed the build with a Slint
   binding loop. The kits' Label no longer binds `wrap`; the compiler sets it only on a Label with
   `maxLines` above 1. Ejected kits: delete the `wrap:` line from your Label component.
+- Windows: an app opened an empty console window next to its own, and closing that console ended
+  the app. Apps are now built without one (`ragekit: { console: true }` brings it back); started
+  from a terminal they still print there.
 
 ## [0.10.0] - 2026-11-29
 

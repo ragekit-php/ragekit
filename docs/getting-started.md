@@ -309,6 +309,7 @@ The `ragekit:` section:
 | `package` | `{ version, description, maintainer, homepage }` | what `ragekit package` writes into the package (see above) |
 | `links` | list of URL schemes, e.g. `[myapp]` | the app handles `myapp://…` links and runs as a single instance; see [links.md](links.md) |
 | `dev` | `{ on-top: true }` | `ragekit dev` keeps the windows above others (same as `--on-top`) |
+| `console` | `true` / `false` (default) | Windows only: also open a console window with the app. By default a Windows app opens without one (a console closed by the user would end the app); started from a terminal, it still prints there, and `ragekit run` shows its output too |
 
 Renderers:
 

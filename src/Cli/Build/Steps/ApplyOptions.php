@@ -7,13 +7,16 @@ namespace RageKit\Cli\Build\Steps;
 use RageKit\Cli\Build\BuildContext;
 use RageKit\Cli\Build\Step;
 use RageKit\Cli\RageKitException;
+use RageKit\Cli\Toolchain\Platform;
 
 /**
  * Turns the app's `ragekit:` options into defines, as declared by the backend, e.g.
  * `renderer: software` + Slint's `define: RAGEKIT_SLINT_RENDERER_{VALUE}`.
- * `nano`, `kit`, `modules`, `assets`, `dev`, `links`, `icon` and `package` are core options handled by ragekit itself
+ * `nano`, `kit`, `modules`, `assets`, `dev`, `links`, `icon`, `console` and `package` are core options handled by ragekit itself
  * (`links: [myapp]`: the URL schemes the app handles, as the define RAGEKIT_LINKS=myapp__other).
  * Options the backend doesn't know are reported and ignored (an app may target several backends).
+ * On Windows the app is built for the GUI subsystem (tpc's `no-console`), so no console window
+ * opens with it; `console: true` keeps one (and a `no-console:` the app sets itself wins).
  */
 final class ApplyOptions implements Step
 {
@@ -32,6 +35,13 @@ final class ApplyOptions implements Step
                     throw new RageKitException('nano must be true or false');
                 }
                 $applied[] = 'nano: ' . ($value ? 'on' : 'off');
+                continue;
+            }
+            if ($option === 'console') {
+                if (!is_bool($value)) {
+                    throw new RageKitException('console must be true or false');
+                }
+                $applied[] = 'console: ' . ($value ? 'on' : 'off');
                 continue;
             }
             if ($option === 'kit') {
@@ -63,7 +73,25 @@ final class ApplyOptions implements Step
             $context->config['defines'][] = str_replace('{VALUE}', strtoupper($value), $declared[$option]['define']);
             $applied[] = "$option: $value";
         }
+        $noConsole = self::noConsole($context->config, $context->project->options['console'] ?? false, Platform::isWindows());
+        if ($noConsole !== null) {
+            $context->config['no-console'] = $noConsole;
+        }
         return $applied === [] ? 'none' : implode(', ', $applied);
+    }
+
+    /**
+     * tpc's `no-console` for this build, or null to leave the config alone: only on Windows, and
+     * not when the app's project.yml already sets it.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function noConsole(array $config, mixed $console, bool $windows): ?bool
+    {
+        if (!$windows || array_key_exists('no-console', $config)) {
+            return null;
+        }
+        return $console !== true;
     }
 
     /** Schemes the OS hands to apps: RFC 3986's letters, digits, '+', '-', '.', minus the browser's own. @return list<string> */
