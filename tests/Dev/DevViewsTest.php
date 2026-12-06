@@ -60,4 +60,21 @@ final class DevViewsTest extends TestCase
         self::assertStringContainsString("import { RkBrand } from \"$out/rk-theme.slint\";", (string) file_get_contents("$out/kits/k/k.slint"));
         exec('rm -rf ' . escapeshellarg($dir) . ' ' . escapeshellarg($out));
     }
+
+    /** theme.<name> in a style: app.slint imports the kit's palette global from the kit copy, by path. */
+    public function testThemeColoursImportTheKitGlobalFromTheCopy(): void
+    {
+        $out = sys_get_temp_dir() . '/rk-dev-' . uniqid();
+        $dir = sys_get_temp_dir() . '/rk-devsrc-' . uniqid();
+        mkdir($dir);
+        file_put_contents("$dir/S.rk", '<View style="card"><Label text="x" /></View>');
+        $class = new ClassInfo('Demo\\S', 'S', "$dir/S.php", true, "$dir/S.rk", constants: ['STYLES' => ['card' => ['backgroundColor' => 'theme.card']]]);
+        $root = (string) realpath(self::ROOT);
+        $kits = KitRegistry::load([self::ROOT . '/kits/material/kit.yml', self::ROOT . '/kits/shadcn/kit.yml'], $root);
+        DevViews::write(new ViewProject(['Demo\\S' => $class], $kits, 'shadcn', $out, $dir), $out);
+        $app = (string) file_get_contents("$out/app.slint");
+        self::assertMatchesRegularExpression('/^import \\{[^}]*\\bShad\\b[^}]*\\} from "' . preg_quote("$out/kits/shadcn/shadcn.slint", '/') . '";$/m', $app);
+        self::assertStringContainsString('RkBrand.has-card ? RkBrand.card : Shad.card', $app);
+        exec('rm -rf ' . escapeshellarg($dir) . ' ' . escapeshellarg($out));
+    }
 }

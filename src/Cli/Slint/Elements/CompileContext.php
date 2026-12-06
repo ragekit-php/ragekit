@@ -14,6 +14,7 @@ use RageKit\Cli\Slint\StyleProperties;
 use RageKit\Cli\Slint\StyleResolver;
 use RageKit\Cli\Slint\StyleResult;
 use RageKit\Cli\Slint\TextAttribute;
+use RageKit\Cli\Slint\ThemeColors;
 use RageKit\Cli\Slint\ValueCompiler;
 use RageKit\Cli\Templates\ClassInfo;
 use RageKit\Cli\Templates\Element;
@@ -83,9 +84,11 @@ final class CompileContext
         private readonly bool $dev = false,
         /** Template paths in devPlace() are relative to it. */
         private readonly string $projectRoot = '',
+        /** The colour names styles may use as 'theme.<name>'. */
+        ThemeColors $themeColors = new ThemeColors(),
     ) {
         $this->expressions = new ExpressionCompiler($values);
-        $this->styles = new StyleResolver($values);
+        $this->styles = new StyleResolver($values, $themeColors);
     }
 
     /**

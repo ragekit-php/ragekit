@@ -324,8 +324,8 @@ final class ShellTest extends TestCase
         $frame = new ClassInfo('Demo\\L', 'L', "$project/L.php", false, "$project/L.rk", isWindow: true);
         $kits = KitRegistry::load(["$root/kits/material/kit.yml"], $root);
         $view = new ClassInfo('Demo\\V', 'V', "$project/V.php", true, "$project/V.rk", ['tags' => 'list'], constants: ['STYLES' => [
-            'box' => ['flexDirection' => 'row', 'flexWrap' => 'wrap', 'gap' => 4, 'backgroundColor' => '#111111', 'padding' => 8],
-            'corner' => ['position' => 'absolute', 'top' => 0, 'right' => 0],
+            'box' => ['flexDirection' => 'row', 'flexWrap' => 'wrap', 'gap' => 4, 'backgroundColor' => 'theme.card', 'padding' => 8],
+            'corner' => ['position' => 'absolute', 'top' => 0, 'right' => 0, 'color' => 'theme.primary'],
         ]]);
         $devices = new ClassInfo('Demo\\Devices', 'Devices', "$project/Devices.php", false, '', isCollection: true, of: 'Demo\\Device', ofFound: true,
             props: ['name' => 'string', 'image' => 'string', 'level' => 'float']);

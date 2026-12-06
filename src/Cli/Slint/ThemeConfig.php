@@ -86,6 +86,10 @@ final class ThemeConfig
             if (str_starts_with($name, 'has-')) {
                 throw new RageKitException("theme.$scheme: '$name': colour names can't start with has- (RkBrand uses has-<name>)");
             }
+            if ($value === null) {
+                // An unquoted #colour starts a YAML comment, so the value arrives empty.
+                throw new RageKitException("theme.$scheme.$name isn't a colour (quote #colours in YAML: '#0096a1')");
+            }
             $colours[$name] = StyleResolver::colorLiteral($value)
                 ?? throw new RageKitException("theme.$scheme.$name: '" . (is_scalar($value) ? $value : gettype($value)) . "' " . StyleResolver::NOT_A_COLOR);
         }

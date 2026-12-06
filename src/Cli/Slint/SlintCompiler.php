@@ -121,7 +121,9 @@ final class SlintCompiler
         $this->values->useAssets($this->assets);
         $rows = new RowTypes($collections);
         $this->values->useCollections($rows);
-        $this->elements = new ElementDispatcher($this->kits, $this->activeKit, $this->children, $this->values, $this->dev, $this->projectRoot);
+        $kit = $this->kits->get($this->activeKit);
+        $themeColors = new ThemeColors($this->activeKit, $kit->theme, $this->theme->appNames());
+        $this->elements = new ElementDispatcher($this->kits, $this->activeKit, $this->children, $this->values, $this->dev, $this->projectRoot, $themeColors);
         $window = $this->windowComponent();
         $definitions = [];
         foreach ($this->childOrder() as $child) {
@@ -148,6 +150,10 @@ final class SlintCompiler
             $windows[] = $model;
         }
 
+        // Styles named kit colours (theme.card): their expressions read the kit's globals (Shad, …).
+        foreach ($themeColors->kitGlobals() as $global) {
+            $this->elements->useKit($kit, $global);
+        }
         $imports = [];
         foreach ($this->elements->imports() as $file => $components) {
             $imports[] = 'import { ' . implode(', ', array_keys($components)) . ' } from ' . TextAttribute::slintString($file) . ';';

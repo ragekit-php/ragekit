@@ -45,10 +45,11 @@ final class ElementDispatcher
     /**
      * @param array<string, ClassInfo> $children short name => child component
      * @param bool $dev a `ragekit dev` build (CompileContext::devPlace())
+     * @param ThemeColors|null $themeColors the names styles may use as 'theme.<name>'
      */
-    public function __construct(KitRegistry $kits, string $activeKit, array $children, ValueCompiler $values, bool $dev = false, string $projectRoot = '')
+    public function __construct(KitRegistry $kits, string $activeKit, array $children, ValueCompiler $values, bool $dev = false, string $projectRoot = '', ?ThemeColors $themeColors = null)
     {
-        $this->context = new CompileContext($kits, $activeKit, $children, $values, $this->element(...), $dev, $projectRoot);
+        $this->context = new CompileContext($kits, $activeKit, $children, $values, $this->element(...), $dev, $projectRoot, $themeColors ?? new ThemeColors());
         $this->controlFlow = new ControlFlowCompiler($this->context);
         $this->kitElements = new KitElementCompiler($this->context);
         $stacks = new StackCompiler($this->context);

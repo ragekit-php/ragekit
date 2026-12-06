@@ -734,6 +734,10 @@ public const STYLES = [
 - Any style property can also be an attribute, which wins over named styles, React Native's
   inline style: `<View style="bar" width="{{ $progress * 200 }}" />`. Numbers can be
   expressions; colours must be literal (switch colours with `@style`).
+- A colour can name a theme colour: `'backgroundColor' => 'theme.card'`. The names are the kit's
+  (`background`, `foreground`, `card`, `muted`, `border`, `primary`, … see docs/kits.md) plus the
+  app's own from project.yml `theme:`. They follow light/dark and the app's brand colours. An
+  unknown name is a build error that lists the known ones.
 - Share styles between classes with PHP itself: `public const STYLES = [...Theme::STYLES, …]`.
 - A property set only by a conditional style needs a base value too, except backgrounds, borders,
   corners, opacity, padding and gap (they default to none).

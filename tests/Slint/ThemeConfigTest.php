@@ -42,6 +42,8 @@ final class ThemeConfigTest extends TestCase
             'scheme' => ['blue', 'theme must be light, dark or system, or a map with scheme, light and dark'],
             'unknown key' => [['schema' => 'dark'], 'theme must be light, dark or system, or a map with scheme, light and dark'],
             'map scheme' => [['scheme' => 'blue'], 'theme must be light, dark or system, or a map with scheme, light and dark'],
+            // An unquoted #colour is a YAML comment: the value arrives as null.
+            'yaml comment' => [['light' => ['primary' => null]], "theme.light.primary isn't a colour (quote #colours in YAML: '#0096a1')"],
             'name' => [['light' => ['Brand Blue' => '#000'], 'dark' => ['Brand Blue' => '#000']], "theme.light: 'Brand Blue' isn't a usable colour name (lowercase letters, digits and -)"],
         ];
     }
@@ -60,5 +62,19 @@ final class ThemeConfigTest extends TestCase
         self::assertSame(['primary' => '#2cc4cf'], $config->dark);
         self::assertSame([], $config->light);
         self::assertSame([], $config->appNames());
+    }
+
+    public function testYamlCommentColourFromAFile(): void
+    {
+        $this->expectException(RageKitException::class);
+        $this->expectExceptionMessage("theme.dark.ring isn't a colour (quote #colours in YAML: '#0096a1')");
+        ThemeConfig::fromOption(\Symfony\Component\Yaml\Yaml::parse("dark:\n  ring: #0096a1\n"));
+    }
+
+    /** Slint keywords are fine as names: RkBrand reads them qualified (RkBrand.in), checked by ThemeStyleTest's slint-compiler run. */
+    public function testKeywordsAreUsableNames(): void
+    {
+        $config = ThemeConfig::fromOption(['light' => ['in' => '#111', 'true' => '#222'], 'dark' => ['in' => '#eee', 'true' => '#ddd']]);
+        self::assertSame(['in', 'true'], $config->appNames());
     }
 }
