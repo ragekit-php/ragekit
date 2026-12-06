@@ -1054,6 +1054,11 @@ Templates show them as `$assets->images->logo` (`APP_LOGO` is written `appLogo`)
 `Images::LOGO`. The build checks every file exists and embeds them all, so a bound value can switch
 between them without reading the disk: `public string $icon = Images::SUN;`.
 
+**Light and dark variants:** a constant ending in `_LIGHT` is the light variant of the one without
+it (`LOGO` and `LOGO_LIGHT`). `{{ $assets->images->logo }}` then shows `LOGO_LIGHT` while the scheme
+is light and `LOGO` otherwise (`logoLight` still names the light file alone). `BANNER_LIGHT` without
+`BANNER` is a build error. Bound images aren't switched: pick in PHP with `Theme::isDark()`.
+
 **A bound source** is a string property, method or `$store` value, read on every update:
 
 - `''` shows nothing;

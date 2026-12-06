@@ -404,7 +404,12 @@ final class ValueCompiler
         }
         if ($node !== null) {
             [$group, $name] = $node->value;
-            return $this->embedded($this->asset($group, $name, $element));
+            $dark = $this->asset($group, $name, $element);
+            $light = ($this->assets ?? AssetRegistry::empty())->lightTwin($group, $name);
+            if ($light === null) {
+                return $this->embedded($dark);
+            }
+            return 'RkScheme.dark ? ' . $this->embedded($dark) . ' : ' . $this->embedded($light);
         }
         if (TextAttribute::hasRefs($raw)) {
             throw TemplateException::at($element, "$attribute=\"$raw\": write a bound image as {{ \$name }}");

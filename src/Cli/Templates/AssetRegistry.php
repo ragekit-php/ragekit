@@ -15,8 +15,9 @@ final class AssetRegistry
 {
     /**
      * @param array<string, array<string, array{0: string, 1: string}>> $groups group => template name => [constant value, absolute path]
+     * @param array<string, array<string, string>> $twins group => template name => absolute path of its NAME_LIGHT variant
      */
-    private function __construct(private readonly array $groups)
+    private function __construct(private readonly array $groups, private readonly array $twins = [])
     {
     }
 
@@ -37,6 +38,7 @@ final class AssetRegistry
         }
         $app = $apps[0];
         $groups = [];
+        $twins = [];
         foreach ($app->assets as $entry) {
             $group = $entry['group'];
             if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $group) !== 1) {
@@ -64,8 +66,20 @@ final class AssetRegistry
                 $names[$name] = [$value, str_replace('\\', '/', $absolute)];
             }
             $groups[$group] = $names;
+            foreach ($constants as $name => $constant) {
+                if (!str_ends_with($constant, '_LIGHT') || strlen($constant) === 6) {
+                    continue;
+                }
+                $plain = substr($constant, 0, -6);
+                $plainName = self::templateName($plain);
+                if (($constants[$plainName] ?? null) !== $plain) {
+                    $short = substr((string) strrchr('\\' . $entry['class'], '\\'), 1);
+                    throw new RageKitException("$short::$constant has no $plain to be the light variant of");
+                }
+                $twins[$group][$plainName] = $names[$name][1];
+            }
         }
-        return new self($groups);
+        return new self($groups, $twins);
     }
 
     /** LOGO → logo, APP_LOGO → appLogo. */
@@ -95,6 +109,12 @@ final class AssetRegistry
     public function find(string $group, string $name): ?string
     {
         return $this->groups[$group][$name][1] ?? null;
+    }
+
+    /** The absolute path of the NAME_LIGHT variant of $assets->$group->$name, or null when there is none. */
+    public function lightTwin(string $group, string $name): ?string
+    {
+        return $this->twins[$group][$name] ?? null;
     }
 
     /** @return list<string> the constants' values, in registration order, each once */

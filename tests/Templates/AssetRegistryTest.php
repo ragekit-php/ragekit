@@ -76,6 +76,23 @@ final class AssetRegistryTest extends TestCase
         self::assertSame(-1, $registry->index('nope.png'));
     }
 
+    public function testLightTwin(): void
+    {
+        file_put_contents("$this->dir/assets/images/logo-light.png", 'png');
+        $this->group('Images', "public const LOGO_LIGHT = 'assets/images/logo-light.png'; public const LOGO = 'assets/images/logo.png';");
+        $registry = $this->registry();
+        self::assertSame("$this->dir/assets/images/logo-light.png", $registry->lightTwin('images', 'logo'));
+        self::assertNull($registry->lightTwin('images', 'logoLight'));
+        self::assertNull($registry->lightTwin('icons', 'sun'));
+        self::assertSame(['logoLight', 'logo'], $registry->names('images'));
+    }
+
+    public function testLightWithoutPlainIsAnError(): void
+    {
+        $this->group('Images', "public const BANNER_LIGHT = 'assets/images/logo.png';");
+        $this->fails('Images::BANNER_LIGHT has no BANNER to be the light variant of');
+    }
+
     public function testNoAssetsIsEmpty(): void
     {
         $this->app('[]');
