@@ -18,8 +18,6 @@ export component RkLabel inherits MaterialText {
     // selectable="true" is drawn by RkSelectableLabel (kit.yml); the attribute is accepted here too.
     in property <bool> selectable;
     overflow: root.overflow-mode == "clip" ? TextOverflow.clip : TextOverflow.elide;
-    // maxLines above 1 wraps (0 = no limit, and max-lines itself is Text's).
-    wrap: root.max-lines > 1 ? TextWrap.word-wrap : TextWrap.no-wrap;
 }
 
 // <Label selectable="true">: StyledText is what can select (the compiler passes the text through

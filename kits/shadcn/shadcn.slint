@@ -34,8 +34,6 @@ export component ShadLabel inherits Text {
     font-weight: root.size == "body" ? 400 : 600;
     vertical-alignment: center;
     overflow: root.overflow-mode == "elide" ? TextOverflow.elide : TextOverflow.clip;
-    // maxLines above 1 wraps (0 = no limit, and max-lines itself is Text's).
-    wrap: root.max-lines > 1 ? TextWrap.word-wrap : TextWrap.no-wrap;
 }
 
 // <Label selectable="true">: StyledText is what can select (the compiler passes the text through

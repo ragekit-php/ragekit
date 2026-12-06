@@ -11,6 +11,12 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 ## [Unreleased]
 
+### Fixed
+
+- 0.10.0 regression: Labels in cards side by side inside a ScrollView failed the build with a Slint
+  binding loop. The kits' Label no longer binds `wrap`; the compiler sets it only on a Label with
+  `maxLines` above 1. Ejected kits: delete the `wrap:` line from your Label component.
+
 ## [0.10.0] - 2026-11-29
 
 Forms, text and layout: inputs with placeholders and passwords, selectable and eliding text, fewer

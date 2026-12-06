@@ -12,6 +12,8 @@ use RageKit\Cli\Templates\ClassInfo;
 use RageKit\Cli\Templates\Errors\SelectableCantElide;
 use RageKit\Cli\Templates\Errors\SelectableUnderContextMenu;
 use RageKit\Cli\Templates\TemplateException;
+use RageKit\Tests\Support\Fetched;
+use RageKit\Tests\Support\InstalledToolchain;
 
 /** <Label selectable overflow maxLines>, in both kits. */
 final class LabelTest extends TestCase
@@ -33,8 +35,9 @@ final class LabelTest extends TestCase
     private function compile(string $rk, string $kit): CompiledViews
     {
         file_put_contents("$this->dir/S.rk", $rk);
-        $class = new ClassInfo('Demo\S', 'S', "$this->dir/S.php", true, "$this->dir/S.rk", props: ['body' => 'string'],
-            constants: ['STYLES' => ['red' => ['color' => '#ff0000', 'fontSize' => 22, 'fontWeight' => 700, 'textAlign' => 'center']]]);
+        $class = new ClassInfo('Demo\S', 'S', "$this->dir/S.php", true, "$this->dir/S.rk", props: ['body' => 'string', 'items' => 'list', 'failed' => 'bool', 'lines' => 'int'], handlers: ['go' => []],
+            constants: ['STYLES' => ['red' => ['color' => '#ff0000', 'fontSize' => 22, 'fontWeight' => 700, 'textAlign' => 'center'],
+                'card' => ['flex' => 1, 'padding' => 16, 'borderWidth' => 1, 'borderColor' => '#333333', 'borderRadius' => 8, 'gap' => 8]]]);
         $root = (string) realpath(self::ROOT);
         $kits = KitRegistry::load(["$root/kits/material/kit.yml", "$root/kits/shadcn/kit.yml"], $root);
         return (new SlintCompiler($kits, $kit))->compile(['Demo\S' => $class]);
@@ -57,7 +60,16 @@ final class LabelTest extends TestCase
     public function testMaxLines(string $kit): void
     {
         $slint = $this->compile('<VStack><Label maxLines="2" text="{{ $body }}" /></VStack>', $kit)->slint;
-        self::assertMatchesRegularExpression('/(Shad|Rk)Label \{.*?max-lines: 2;/s', $slint);
+        self::assertMatchesRegularExpression('/(Shad|Rk)Label \{.*?max-lines: 2;.*?wrap: word-wrap;/s', $slint);
+        $one = $this->compile('<VStack><Label maxLines="1" text="x" /><Label text="y" /></VStack>', $kit)->slint;
+        self::assertStringNotContainsString('wrap:', $one);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
+    public function testBoundMaxLinesWrapsWhenAboveOne(string $kit): void
+    {
+        $class = $this->compile('<VStack><Label maxLines="{{ $lines }}" text="x" /></VStack>', $kit)->slint;
+        self::assertMatchesRegularExpression('/(Shad|Rk)Label \{.*?wrap: root\.\S+ > 1 \? TextWrap\.word-wrap : TextWrap\.no-wrap;/s', $class);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('kits')]
@@ -127,5 +139,39 @@ final class LabelTest extends TestCase
         $this->expectException(TemplateException::class);
         $this->expectExceptionMessage("kit bare's Label declares selectable but no selectable-component");
         (new SlintCompiler($kits, 'bare'))->compile(['Demo\S' => $class]);
+    }
+    /**
+     * 0.10.0 regression (doctor's Tunnels screen): two flexible cards side by side, each a View with
+     * an HStack of Labels, made Slint report a binding loop through the Label's width, because the
+     * kits' Label bound `wrap`. The cards sit in a ScrollView, as on that screen. Slint must accept it with both kits, and with maxLines too.
+     */
+    public function testTwoCardsOfLabelsSideBySideHaveNoBindingLoop(): void
+    {
+        $compiler = InstalledToolchain::slintHome() . '/bin/slint-compiler';
+        if (!is_file($compiler) || !Fetched::kit('material')) {
+            self::markTestSkipped('needs the Slint toolchain and Slint\'s Material library');
+        }
+        $card = "<View style=\"card\">\n<HStack gap=\"8\"><Label text=\"Staging\" size=\"title\" /><Label text=\"\" grow=\"true\" /><Button text=\"Start\" onClick=\"go\" /></HStack>\n"
+            . "<Label text=\"{{ \$body }}\" />\n@foreach (\$items as \$i)\n<HStack><Label text=\"{{ \$i }}\" /><Label text=\"ok\" /></HStack>\n@endforeach\n"
+            . "@if (\$failed)\n<Label text=\"{{ \$body }}\" MAXLINES />\n@endif\n</View>\n";
+        // A wrapping Label (maxLines 2) is height-for-width, like a wrapping <Text>: two side by side in a
+        // ScrollView loop in Slint whatever the kit does (a known limit, docs/templates.md), so that
+        // one is checked outside a ScrollView.
+        $scroll = fn(string $c) => "<VStack grow=\"true\">\n<ScrollView grow=\"true\">\n<VStack grow=\"true\">\n<HStack gap=\"16\">\n$c$c</HStack>\n</VStack>\n</ScrollView>\n</VStack>";
+        $plain = fn(string $c) => "<VStack>\n<HStack gap=\"16\">\n$c$c</HStack>\n</VStack>";
+        foreach (['' => $scroll, 'maxLines="2"' => $plain] as $maxLines => $layout) {
+            $rk = $layout(str_replace('MAXLINES', $maxLines, $card));
+            foreach (['shadcn', 'material'] as $kit) {
+                $out = $this->compile($rk, $kit);
+                file_put_contents("$this->dir/app.slint", $out->slint);
+                $command = [$compiler, "$this->dir/app.slint", '-f', 'cpp', '-o', "$this->dir/app.h"];
+                foreach ($out->libraries as $name => $path) {
+                    array_push($command, '-L', "$name=$path");
+                }
+                $lines = [];
+                exec(implode(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $lines, $code);
+                self::assertSame(0, $code, "$kit $maxLines:\n" . implode("\n", $lines));
+            }
+        }
     }
 }

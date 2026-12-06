@@ -87,6 +87,10 @@ final class KitElementCompiler implements ElementCompiler
             }
             $lines[] = "{$prop->property}: $value;";
         }
+        if ($element->tag === 'Label' && $element->namespace === null && $component === $spec->component
+            && isset($spec->props['maxLines'], $element->attributes['maxLines'])) {
+            $lines = [...$lines, ...self::wrapLines($this->context->values->value($element->attributes['maxLines'], 'int', null, $scope, $element, 'maxLines'))];
+        }
         $isMarkdown = isset($spec->props['markdown'], $element->attributes['markdown']) && trim($element->attributes['markdown']) !== 'false';
         if ($isMarkdown) {
             // The kit draws `styled` instead of the text: the text parsed natively (rk::rich).
@@ -133,6 +137,21 @@ final class KitElementCompiler implements ElementCompiler
             $children .= $this->context->element($child, $scope, 'v');
         }
         return $this->context->withMargin(Code::block($component, $lines, $children), $style, $element, $axis);
+    }
+
+    /**
+     * maxLines above 1 wraps. Set here, on that Label only, and never in the kit: any `wrap` binding
+     * on a Text (even `no-wrap`, Text's default) makes Slint size its height by its width, and two
+     * cards of Labels side by side in a ScrollView then form a binding loop (0.10.0 regression).
+     *
+     * @return list<string>
+     */
+    private static function wrapLines(string $maxLines): array
+    {
+        if (preg_match('/^-?\d+$/', $maxLines) === 1) {
+            return (int) $maxLines > 1 ? ['wrap: word-wrap;'] : [];
+        }
+        return ["wrap: $maxLines > 1 ? TextWrap.word-wrap : TextWrap.no-wrap;"];
     }
 
     /**

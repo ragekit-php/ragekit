@@ -88,7 +88,9 @@ A kit's `Label` component must inherit Slint's `Text` (directly or through anoth
 styles (`color`, `fontSize`, `fontWeight`, `textAlign`) are set on it directly. The Label attributes
 `overflow` and `maxLines` are mapped in kit.yml: `overflow` to a string property (`overflow-mode`,
 "clip"/"elide": Text's own `overflow` is an enum) that the component turns into `overflow:`, and
-`maxLines` to Text's `max-lines` (the component sets `wrap: word-wrap` when it is above 1).
+`maxLines` to Text's `max-lines`. The compiler sets `wrap: word-wrap` on a Label whose `maxLines` is
+above 1. Don't bind `wrap` in the component itself: any `wrap` binding on a Text, even `no-wrap`,
+makes Slint size its height by its width, and cards of Labels side by side then loop.
 `selectable="true"` can't be drawn by a `Text`: kit.yml's `selectable-component` names a second
 component (`ShadSelectableLabel`) the compiler uses instead. It takes the same properties plus
 `styled` (styled-text; draw `StyledText`) and ignores `font-weight`.

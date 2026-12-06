@@ -563,7 +563,9 @@ Slint lays out `<View>`s with its flexbox, which has two known limits (Slint 1.1
 - **Wrapping text on both sides of a horizontal split.** A window template with a sidebar of
   `<View>`s holding `<Text>`, next to screens whose `<View>`s hold `<Text>` too, makes the sizes
   depend on each other; slint-compiler reports a binding loop and the build stops with a hint.
-  Use `<Label>` (it doesn't wrap) in the sidebar, as `demo/kitchen-sink` does.
+  Use `<Label>` (it doesn't wrap) in the sidebar, as `demo/kitchen-sink` does. The same goes for
+  two `<View>` cards side by side in a `<ScrollView>` with wrapping text in both: a `<Text>` or a
+  `<Label maxLines>` above 1. Plain Labels are fine there.
 - **Repeated column Views.** slint-compiler crashed on a column `<View>` repeated by `@foreach`
   inside another `<View>`, with wrapping text in it (a list of cards). RageKit lays out such a
   repeated View as a plain column instead, which looks the same; one with `alignItems` (other than
