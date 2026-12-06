@@ -5,8 +5,11 @@
 # Theme::isDark() false), Dark → dark, a second window opens dark, its Light button turns both
 # windows light, its System button follows the OS again (dark), and the OS switching to light turns
 # both light, live. The Entry's text survives (the app prints Theme's state and the text whenever
-# they change; stdbuf: Nano buffers its output). Needs DISPLAY (e.g. Xvfb :99, no window manager),
-# dbus-run-session, python3-gi and ImageMagick's import.
+# they change; stdbuf: Nano buffers its output). project.yml starts dark and sets brand colours per
+# scheme: in light and dark, a View styled theme.success shows that scheme's success, shadcn's
+# default Button that scheme's primary (Material's own components don't take brand colours), and the
+# registered LOGO image its _LIGHT variant in light. Needs DISPLAY (e.g. Xvfb :99, no window
+# manager), dbus-run-session, python3-gi and ImageMagick's import.
 #
 #   DISPLAY=:99 tests/e2e/theme.sh            # extra arguments go to ragekit build (e.g. --nano)
 set -uo pipefail
@@ -49,6 +52,28 @@ expect() { # $1: light|dark, $2: x, $3: y, $4: which window
     b=$(brightness "$2" "$3")
     if [ "$1" = light ]; then [ "$b" -gt 180 ] || fail "$4 should be light (brightness $b)"; else [ "$b" -lt 80 ] || fail "$4 should be dark (brightness $b)"; fi
 }
+# The screen pixel at x,y as "r g b" (0-255).
+rgb() { import -window root -crop "1x1+$1+$2" -depth 8 txt:- | tail -1 | sed -E 's/^[^(]*\(([0-9]+),([0-9]+),([0-9]+).*/\1 \2 \3/'; }
+expect_rgb() { # $1: #rrggbb, $2: x,y, $3: what is there (for the message); each channel within 3
+    local want=$1 got r g b dr dg db
+    got=$(rgb ${2/,/ })
+    read -r r g b <<<"$got"
+    dr=$(( r - 16#${want:1:2} )); dg=$(( g - 16#${want:3:2} )); db=$(( b - 16#${want:5:2} ))
+    if [ -z "$b" ] || [ ${dr#-} -gt 3 ] || [ ${dg#-} -gt 3 ] || [ ${db#-} -gt 3 ]; then
+        fail "$kit: $3 at $2 should be $want, got rgb($got)"
+    fi
+}
+brand() { # $1: light|dark: the main window's theme.success box, brand button (shadcn) and logo
+    if [ "$1" = light ]; then
+        expect_rgb '#16a34a' $box "light: the theme.success View"
+        [ -n "$button" ] && expect_rgb '#0096a1' $button "light: the default Button (brand primary)"
+        expect_rgb '#f97316' $logo "light: the LOGO image (LOGO_LIGHT, orange)"
+    else
+        expect_rgb '#22c55e' $box "dark: the theme.success View"
+        [ -n "$button" ] && expect_rgb '#2cc4cf' $button "dark: the default Button (brand primary)"
+        expect_rgb '#c026d3' $logo "dark: the LOGO image (LOGO, magenta)"
+    fi
+}
 said() { # $1: the line the app prints last (scheme <isDark> <current> <note>)
     for _ in $(seq 1 30); do
         [ "$(tail -1 "$tmp/app.log")" = "$1" ] && return 0
@@ -57,24 +82,31 @@ said() { # $1: the line the app prints last (scheme <isDark> <current> <note>)
     fail "the app's last line is '$(tail -1 "$tmp/app.log")', expected '$1'"
 }
 click() { python3 -I "$root/tests/e2e/xclick.py" "$@"; sleep 0.7; kill -0 "$pid" 2>/dev/null || fail "the app exited"; }
-# The build's scheme: Material's is system (the OS: dark here), shadcn's dark. Button centres differ
-# by kit (shadcn's fields and buttons are shorter): main window Light/Dark/Second, second window Light/System.
+# The build's scheme is dark (project.yml). Positions differ by kit (shadcn's fields and buttons are
+# shorter): main window Entry, Light/Dark/Second, the theme.success box, the Brand button (left of its
+# text; shadcn only) and the logo; second window Light/System.
 case " $* " in
-    *" --kit=shadcn "*) built=dark entry=200,34 light=48,78 dark=118,78 open=290,78 light2=48,34 system2=127,34 ;;
-    *) built=system entry=200,43 light=56,100 dark=144,100 open=342,100 light2=56,36 system2=152,36 ;;
+    *" --kit=shadcn "*) kit=shadcn entry=200,34 light=48,78 dark=118,78 open=290,78 light2=48,34 system2=127,34
+        box=46,120 button=90,122 logo=178,122 ;;
+    *) kit=material entry=200,43 light=56,100 dark=144,100 open=342,100 light2=56,36 system2=152,36
+        box=46,144 button= logo=195,148 ;;
 esac
+built=dark
 main=350,250    # the main window's background, outside the second window (300x200 at 0,0)
 second=150,150  # the second window's background
 
-expect dark ${main/,/ } "the main window ($built; the OS prefers dark)"
+expect dark ${main/,/ } "the main window ($built from project.yml)"
+brand dark
 python3 -I "$root/tests/e2e/xclick.py" $entry
 python3 -I "$root/tests/e2e/xtype.py" "kept" "$window"
 said "scheme dark $built kept"
 click $light # Light
 expect light ${main/,/ } "the main window after Light"
+brand light
 said "scheme light light kept"
 click $dark # Dark
 expect dark ${main/,/ } "the main window after Dark"
+brand dark
 said "scheme dark dark kept"
 click $open # Second: opens a window, dark from the start
 for _ in $(seq 1 50); do xwininfo -root -tree | grep -q '"themeapp second"' && break; sleep 0.1; done

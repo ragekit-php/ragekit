@@ -8,6 +8,10 @@ use RageKit\Theme;
 /** Switches the scheme; the label says what the windows report (Theme::isDark()). */
 final class ThemeScreen extends Screen
 {
+    public const STYLES = [
+        'success' => ['width' => 60, 'height' => 32, 'backgroundColor' => 'theme.success'],
+    ];
+
     public string $note = '';
 
     /** What scheme() last printed (theme.sh reads the app's output). */

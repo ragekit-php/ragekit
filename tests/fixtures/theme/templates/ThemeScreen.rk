@@ -6,5 +6,10 @@
         <Button text="System" onClick="system" />
         <Button text="Second" onClick="second" />
     </HStack>
+    <HStack>
+        <View style="success" />
+        <Button text="Brand" />
+        <Image source="{{ $assets->images->logo }}" />
+    </HStack>
     <Label text="{{ $note }} {{ scheme() }}" />
 </VStack>

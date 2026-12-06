@@ -26,6 +26,7 @@ done
 # demo/ (demos, kitchen sink, title bar share those build folders), so it stays one job, in order.
 tests=(
     "Demos and kitchen sink (in demo/: normal builds, kitchen sink also Nano)|$e2e/demos.sh && DEMOS=kitchen-sink $e2e/demos.sh --nano && $e2e/kitchen-sink.sh && $e2e/kitchen-sink.sh --kit=material && $e2e/titlebar.sh"
+    "Theme: light, dark and system, brand colours and light images (both kits, normal and Nano)|$e2e/theme.sh && $e2e/theme.sh --nano && $e2e/theme.sh --kit=shadcn && $e2e/theme.sh --kit=shadcn --nano"
     "ScrollView as a chat (normal, Nano, virtual)|$e2e/scroll.sh && $e2e/scroll.sh --nano && VIRTUAL=1 $e2e/scroll.sh"
     "Clipboard, text and pasted images (normal and Nano)|$e2e/clipboard.sh && $e2e/clipboard.sh --nano && $e2e/paste-image.sh && $e2e/paste-image.sh --nano"
     "Pressable Views, context menus and shortcuts (normal, Nano, Material)|$e2e/pressable.sh && $e2e/pressable.sh --nano && $e2e/pressable.sh --kit=material"
@@ -35,7 +36,6 @@ tests=(
     "Progress in collection rows (normal and Nano)|$e2e/progress-rows.sh && $e2e/progress-rows.sh --nano"
     "Multipart upload through the http module (normal and Nano)|$e2e/upload.sh && $e2e/upload.sh --nano"
     "App links, single instance (normal and Nano)|$e2e/links.sh && $e2e/links.sh --nano"
-    "Theme: light, dark and system at runtime (normal and Nano)|$e2e/theme.sh && $e2e/theme.sh --nano"
     "Timers (normal and Nano)|$e2e/timer.sh && $e2e/timer.sh --nano"
     "Crypto module (normal and Nano)|$e2e/crypto.sh && $e2e/crypto.sh --nano"
     "Tray module, an app in a fake tray (normal and Nano)|$e2e/tray.sh && $e2e/tray.sh --nano"

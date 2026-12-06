@@ -8,3 +8,7 @@ ragekit:
   backend: slint
   kit: material
   renderer: software
+  theme:
+    scheme: dark
+    light: { primary: '#0096a1', success: '#16a34a' }
+    dark: { primary: '#2cc4cf', success: '#22c55e' }
