@@ -55,6 +55,12 @@ struct ParentConsole {
         }
         SetStdHandle(STD_OUTPUT_HANDLE, console);
         SetStdHandle(STD_ERROR_HANDLE, console);
+        // A GUI program's C runtime starts with stdout/stderr tied to no file at all, so fd 1 alone
+        // isn't enough: printf, std::cout and stderr only print after the streams are reopened
+        // (checked on Windows 11; write(1, …) needs the _dup2 below).
+        FILE *stream = nullptr;
+        freopen_s(&stream, "CONOUT$", "w", stdout);
+        freopen_s(&stream, "CONOUT$", "w", stderr);
         int fd = _open_osfhandle(reinterpret_cast<intptr_t>(console), _O_TEXT);
         if (fd >= 0) {
             _dup2(fd, 1);
