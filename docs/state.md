@@ -74,6 +74,9 @@ final class GalleryApp extends App
 
 An app that doesn't override `createStore()` gets an empty `RootStore`.
 
+`createStore()` runs before any window opens, so it is also where an app applies a saved colour
+scheme (`Theme::set()`, see [templates](templates.md#remembering-the-users-choice)).
+
 ## Reading and changing it from PHP
 
 `AppStore::get()` returns the app's root as your own class, typed, so your editor and TypePHP know

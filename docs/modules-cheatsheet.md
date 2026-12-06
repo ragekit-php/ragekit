@@ -18,6 +18,21 @@ public function copyLink(): void
 
 Does nothing before the first window opens.
 
+## Theme
+
+```php
+use RageKit\Theme;
+
+public function toggleDark(): void
+{
+    Theme::set(Theme::isDark() ? Theme::LIGHT : Theme::DARK);   // or Theme::SYSTEM: follow the OS
+}
+```
+
+Every window switches, open ones and later ones; state stays. `Theme::current()` is the choice.
+To keep it across runs, save it yourself and call `Theme::set()` in `createStore()` (see
+[templates](templates.md#remembering-the-users-choice)).
+
 ## Timer
 
 ```php

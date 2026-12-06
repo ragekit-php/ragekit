@@ -5,6 +5,14 @@ namespace Demo\Screens;
 /** Text styles, labels and images, and feedback elements, in three tabs. */
 final class DisplayScreen extends Page
 {
+    /** A card in the app's brand colour (project.yml theme:) and the kit's colours, by name. */
+    public const STYLES = [
+        'brand' => ['backgroundColor' => 'theme.card', 'borderColor' => 'theme.brand', 'borderWidth' => 1,
+            'borderRadius' => 8, 'padding' => 12, 'gap' => 4],
+        'brandTitle' => ['color' => 'theme.brand', 'fontWeight' => 'bold'],
+        'brandText' => ['color' => 'theme.muted-foreground'],
+    ];
+
     public int $tab = 0;
 
     public static function template(): string

@@ -301,6 +301,7 @@ The `ragekit:` section:
 |---|---|---|
 | `backend` | `slint` (default) | the UI toolkit |
 | `kit` | `material` (default), `shadcn`, or your own | how elements look; see [kits.md](kits.md) |
+| `theme` | `light`, `dark`, `system`, or `{ scheme, light: {…}, dark: {…} }` | the colour scheme windows start with (default: the kit's, shadcn dark, Material system) and brand colours; see [templates.md](templates.md#themes-light-and-dark) |
 | `renderer` | `software`, `femtovg`, `skia` | how Slint draws (see below) |
 | `nano` | `true` / `false` (default) | build with TypePHP's Nano runtime; see [toolchain.md](toolchain.md#normal-and-nano-builds) |
 | `modules` | list, e.g. `[audio]` | native modules the app uses; see [modules.md](modules.md) |

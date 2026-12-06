@@ -14,8 +14,8 @@ See also: [templates](templates.md), [getting started](getting-started.md),
 
 | Kit | Look | Third-party code |
 |---|---|---|
-| `material` (default) | Slint's Material 3 library: Material buttons, cards and inputs | Slint's Material library (MIT), downloaded on the first build |
-| `shadcn` | Dark zinc palette, 8 px radius, 1 px borders, in the style of shadcn/ui | none |
+| `material` (default) | Slint's Material 3 library: Material buttons, cards and inputs; light or dark as the OS asks | Slint's Material library (MIT), downloaded on the first build |
+| `shadcn` | Zinc palette, dark by default (light too), 8 px radius, 1 px borders, in the style of shadcn/ui | none |
 
 Material also acts as the fallback: if the active kit lacks a core element, or has no window
 component, Material's is used. That's why its library is downloaded even when you use another kit.
@@ -98,6 +98,9 @@ component (`ShadSelectableLabel`) the compiler uses instead. It takes the same p
 A kit may give a core element extra attributes. A template that uses them then builds only with
 that kit.
 
+Every kit also provides the [theme colours](#theme-colours) by name, in light and dark, so app
+styles like `'theme.card'` build with any kit.
+
 ## Customizing a kit: eject
 
 Styles (see [templates](templates.md#styles)) change an element's size, margin and position, but
@@ -115,8 +118,10 @@ ragekit eject shadcn brand    # … named "brand"; --no-use copies without switc
 - Its components are renamed after the new name (`ShadButton` → `GalleryButton`), so the copy and
   the original never clash. The original stays installed, and Material is still the fallback for
   core elements a kit lacks.
-- From then on it's your app's code: edit its `.slint` files freely (in shadcn, the colours and
-  corner radius are one global block at the top of `shadcn.slint`). `ragekit dev` reloads kit edits.
+- From then on it's your app's code: edit its `.slint` files freely (in shadcn, the colours, light
+  and dark, and the corner radius are one global block at the top of `shadcn.slint`). For brand
+  colours alone you don't need to eject: project.yml `theme:` sets them (see
+  [templates](templates.md#brand-colours-and-your-own-names)). `ragekit dev` reloads kit edits.
   RageKit's later updates to the original kit don't reach the copy; its `kit.yml` notes where it
   came from.
 - Code a kit fetches (Material's `library/`) isn't copied; the build fetches it again. Eject tells
@@ -124,7 +129,9 @@ ragekit eject shadcn brand    # … named "brand"; --no-use copies without switc
 - The name must be lowercase letters, digits and dashes, and not an installed kit's. Eject never
   overwrites an existing `kits/<name>/`.
 - Keep the [core element contract](#the-core-element-contract) when you edit, so your templates
-  keep building.
+  keep building. That includes the kit's `theme:` block in `kit.yml` (see
+  [Theme colours](#theme-colours)): a kit ejected before 0.11 has none, so eject it again or add
+  one (CHANGELOG 0.11 says how).
 
 ## Elements a kit adds
 
@@ -206,6 +213,7 @@ export component ImageButton inherits Rectangle {
 | `window` | The component every window inherits. Optional; Material's is used without it. |
 | `libraries` | Slint libraries the kit imports: `name: path`, imported in Slint as `"@name"`. |
 | `fetch` | Third-party code to download into the kit's folder (below). |
+| `theme` | The kit's scheme and colour names (below, [Theme colours](#theme-colours)). |
 
 Inside `kit.yml`, `${KIT}` is the kit's folder and `${RAGEKIT}` is RageKit's root. Other
 `${NAME}` values are read from the environment; an unset one is an error.
@@ -297,6 +305,55 @@ export component ShadWindow inherits Window {
 Every screen's window inherits it, so it sets what applies to the whole window: background,
 default font, colours. It must inherit Slint's `Window` (directly or through another component).
 RageKit sets the window's title and its content.
+
+### Theme colours
+
+A kit draws a light and a dark scheme and names its colours, so app styles can use them
+(`'theme.card'`). kit.yml says which Slint expression each name is:
+
+```yaml
+theme:
+  default: dark       # the scheme apps start with: light, dark or system (project.yml theme: wins)
+  unknown: dark       # shown under system when the OS has no preference: light or dark
+  colors:
+    background: Shad.background
+    foreground: Shad.foreground
+    card: Shad.card
+    # … every name below
+```
+
+- `colors` must list all of these names (a missing one is a build error that lists them):
+  `background`, `foreground`, `card`, `card-foreground`, `muted`, `muted-foreground`, `border`,
+  `input`, `ring`, `primary`, `primary-foreground`, `secondary`, `secondary-foreground`, `accent`,
+  `accent-foreground`, `destructive`, `destructive-foreground`.
+- Without `default` a kit follows the OS (`system`); without `unknown` it shows light.
+- The expressions are evaluated in the app's windows. They may read globals the kit's `entry`
+  exports (`Shad.card`, `MaterialPalette.surface_container`).
+
+Every app gets a generated Slint library, `@ragekit-theme`, that kits import:
+
+```slint
+import { RkScheme, RkBrand } from "@ragekit-theme";
+
+export global Shad {
+    out property <color> card: RkBrand.has-card ? RkBrand.card : (RkScheme.dark ? #0c0c0f : #ffffff);
+}
+```
+
+- `RkScheme.dark` is true while the window shows the dark scheme. Pick every colour by it, so
+  nothing in the kit stays dark-only (hover fills and focus borders too).
+- `RkBrand.has-<name>` / `RkBrand.<name>` are the app's colour for that name in the scheme shown
+  now (project.yml `theme: light:/dark:`). Reading them first lets brand colours reach the kit's
+  own components.
+- The window's scheme is Slint's `Palette.color-scheme` (std-widgets), which RageKit sets on every
+  window. Slint's own widgets and anything else that reads `Palette` follow it too.
+
+A kit without `theme:` still builds and `Theme::set()` still switches `Palette.color-scheme`, but
+it has no colour names: `theme.<name>` in an app's styles is then a build error.
+
+The Material kit maps the names onto Material roles (`card` is `surface_container`, `muted` is
+`surface_variant`, …). Brand colours reach what the kit draws itself, not the components of Slint's
+Material library: their palette is private to the library.
 
 ### Layout inside a kit
 

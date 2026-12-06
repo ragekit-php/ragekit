@@ -11,6 +11,42 @@ require the RageKit minor version they were written for, e.g. `"ragekit/ragekit"
 
 ## [Unreleased]
 
+**To update ejected and custom kits:** a kit now names its colours for light and dark. Add a
+`theme:` block to its `kit.yml` with every colour name (`default`, `unknown`, `colors`; see
+docs/kits.md "Theme colours") and import `{ RkScheme, RkBrand } from "@ragekit-theme"` where its
+colours are defined, or eject the kit again (`ragekit eject shadcn`) to get the new shadcn. A kit
+without `theme:` keeps building, but `theme.<name>` in styles is a build error with it. In shadcn,
+`Shad.muted` is now the muted *background*; the grey text colour it used to be is
+`Shad.muted-foreground`, so replace `Shad.muted` with `Shad.muted-foreground` in a copy you keep.
+
+### Added
+
+- **Themes: light and dark** (docs/templates.md "Themes"). Both kits draw both schemes.
+  - project.yml `ragekit: { theme: dark | light | system }` chooses the scheme windows start with
+    (default: the kit's, shadcn dark, Material system).
+  - `RageKit\Theme::set('light' | 'dark' | 'system')` switches every open window and every later
+    one while the app runs, keeping state; `Theme::current()` and `Theme::isDark()` (follows the OS
+    under `system`). Calling it in `createStore()` applies a saved choice before the first window.
+  - Styles name colours: `'backgroundColor' => 'theme.card'`, any colour property, switching with
+    the scheme. The 17 names (`background`, `foreground`, `card`, `muted`, `border`, `primary`, …)
+    are part of the kit contract; an unknown name is a build error listing them.
+  - Brand colours: `theme: { scheme, light: {…}, dark: {…} }` overrides kit colours per scheme and
+    adds the app's own names (`theme.success`). shadcn draws its elements with them; with Material
+    they reach app styles and the parts RageKit draws, not the Material library's own components.
+  - Images: `LOGO_LIGHT` in an `App::assets()` class shows instead of `LOGO` while the scheme is
+    light.
+  - For kit authors: kit.yml `theme: { default, unknown, colors }` and the generated `@ragekit-theme`
+    library (`RkScheme.dark`, `RkBrand`), docs/kits.md "Theme colours".
+- The kitchen sink has a System / Light / Dark switch in its sidebar and a card in brand colours.
+
+### Changed
+
+- shadcn sets Slint's `Palette` to dark (and to light when the app switches), so Slint's built-in
+  defaults, such as the text selection colour, follow the kit instead of the desktop's scheme.
+- Material: the parts RageKit draws (Select, Textarea, outline and ghost buttons, menus, the title
+  bar's buttons, …) take the theme's foreground colours, so a brand `foreground` reaches them; a
+  pressed destructive button is a shade of the `destructive` colour.
+
 ### Fixed
 
 - 0.10.0 regression: Labels in cards side by side inside a ScrollView failed the build with a Slint

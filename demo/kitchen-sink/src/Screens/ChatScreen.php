@@ -27,7 +27,7 @@ final class ChatScreen extends Page
         'mineRow' => ['justifyContent' => 'flex-end', 'paddingLeft' => 64, 'paddingRight' => 0],
         'bubble' => ['backgroundColor' => 'rgba(127, 127, 127, 0.14)', 'borderRadius' => 14, 'paddingHorizontal' => 12,
             'paddingVertical' => 6, 'gap' => 2, 'maxWidth' => 420, 'borderWidth' => 1, 'borderColor' => 'transparent', 'transition' => 120],
-        'mine' => ['backgroundColor' => '#1d4ed8'],
+        'mine' => ['backgroundColor' => 'theme.bubble'],
         'hot' => ['borderColor' => 'rgba(127, 127, 127, 0.6)'],
     ];
 

@@ -9,6 +9,11 @@ ragekit:
   backend: slint
   renderer: software
   kit: shadcn
+  # The kit's scheme (shadcn dark, Material follows the OS) until the sidebar's switch; the app's
+  # own colours, for light and dark (theme.bubble, theme.brand in styles).
+  theme:
+    light: { bubble: '#dbeafe', brand: '#0d9488' }
+    dark: { bubble: '#1d4ed8', brand: '#2dd4bf' }
   modules: [notifications, tray, crypto, audio]
   assets: [assets/]
   icon: assets/logo.svg
