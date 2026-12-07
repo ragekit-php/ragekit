@@ -50,6 +50,10 @@
                 <Alert title="Error" text="Your session has expired. Please log in again." variant="destructive" />
                 <Skeleton width="260" height="16" />
                 <Skeleton width="180" height="16" />
+                <View style="brand">
+                    <Label text="Brand colours" style="brandTitle" />
+                    <Label text="theme.brand from project.yml, on the kit's theme.card: both follow the sidebar's scheme." style="brandText" />
+                </View>
             </VStack>
         </Tab>
     </Tabs>

@@ -331,7 +331,7 @@ final class SlintCompilerTest extends TestCase
         self::assertStringNotContainsString('rk-material', $out->slint);
         self::assertSame([], $out->libraries);
         file_put_contents("$this->dir/app.slint", $out->slint);
-        exec(escapeshellarg($compiler) . ' ' . escapeshellarg("$this->dir/app.slint") . ' -f cpp --embed-resources=embed-files -o ' . escapeshellarg("$this->dir/app.h") . ' 2>&1', $output, $code);
+        exec(escapeshellarg($compiler) . ' ' . escapeshellarg("$this->dir/app.slint") . ' -f cpp --embed-resources=embed-files' . self::themeLibrary($out, $this->dir) . ' -o ' . escapeshellarg("$this->dir/app.h") . ' 2>&1', $output, $code);
         self::assertSame(0, $code, implode("\n", $output) . "\n\n" . $out->slint);
     }
 
@@ -475,7 +475,7 @@ final class SlintCompilerTest extends TestCase
             handlers: ['press' => ['string']],
             constants: ['KEYS' => [['1', '2'], ['3']], 'FRUITS' => ['Apple', 'Dragon fruit']])]);
         file_put_contents("$this->dir/app.slint", $out->slint);
-        exec(escapeshellarg($compiler) . ' ' . escapeshellarg("$this->dir/app.slint") . " -f cpp -L material=" . escapeshellarg($material) . ' -o ' . escapeshellarg("$this->dir/app.h") . ' 2>&1', $output, $code);
+        exec(escapeshellarg($compiler) . ' ' . escapeshellarg("$this->dir/app.slint") . " -f cpp -L material=" . escapeshellarg($material) . self::themeLibrary($out, $this->dir) . ' -o ' . escapeshellarg("$this->dir/app.h") . ' 2>&1', $output, $code);
         self::assertSame(0, $code, implode("\n", $output) . "\n\n" . $out->slint);
     }
 
@@ -514,7 +514,7 @@ final class SlintCompilerTest extends TestCase
             '<VStack xmlns:p="pics"><Label text="{status}" /><p:ImageButton image="assets/my icon é.svg" text="Go" onClick="go" /><Image source="assets/my icon é.svg" /></VStack>',
             props: ['status' => 'string'], handlers: ['go' => []])]);
         file_put_contents("$this->dir/app.slint", $out->slint);
-        exec(escapeshellarg($compiler) . ' ' . escapeshellarg("$this->dir/app.slint") . ' -f cpp --embed-resources=embed-files -L material=' . escapeshellarg($material) . ' -o ' . escapeshellarg("$this->dir/app.h") . ' 2>&1', $output, $code);
+        exec(escapeshellarg($compiler) . ' ' . escapeshellarg("$this->dir/app.slint") . ' -f cpp --embed-resources=embed-files -L material=' . escapeshellarg($material) . self::themeLibrary($out, $this->dir) . ' -o ' . escapeshellarg("$this->dir/app.h") . ' 2>&1', $output, $code);
         self::assertSame(0, $code, implode("\n", $output) . "\n\n" . $out->slint);
     }
 
@@ -526,5 +526,12 @@ final class SlintCompilerTest extends TestCase
         $this->expectException(TemplateException::class);
         $this->expectExceptionMessage('LoginScreen has no template: create templates/Screens/Auth/LoginScreen.rk (the default for src/Screens/Auth/LoginScreen.php) or override template()');
         $this->compileIn($project, ['App\\Screens\\Auth\\LoginScreen' => $class]);
+    }
+
+    /** slint-compiler's -L for the generated @ragekit-theme library (written into $dir). */
+    private static function themeLibrary(\RageKit\Cli\Slint\CompiledViews $out, string $dir): string
+    {
+        $path = $out->librariesIn($dir)[\RageKit\Cli\Slint\ThemeEmitter::LIBRARY];
+        return ' -L ' . escapeshellarg(\RageKit\Cli\Slint\ThemeEmitter::LIBRARY . "=$path");
     }
 }

@@ -20,6 +20,7 @@ final class Kit
      * @param array<string, string>      $libraries Slint library name => path (slint-compiler -L)
      * @param array<string, ElementSpec> $elements  tag => spec
      * @param list<Dependency>           $fetch     third-party code it needs (kit.yml `fetch:`)
+     * @param KitTheme|null              $theme     kit.yml `theme:` (null: none, see KitTheme)
      */
     public function __construct(
         public readonly string $name,
@@ -29,6 +30,7 @@ final class Kit
         public readonly ?string $window,
         public readonly array $elements,
         public readonly array $fetch = [],
+        public readonly ?KitTheme $theme = null,
     ) {
     }
 
@@ -59,6 +61,7 @@ final class Kit
             isset($raw['window']) ? (string) $raw['window'] : null,
             $elements,
             Dependency::list($raw['fetch'] ?? [], $dir, $file),
+            isset($raw['theme']) ? KitTheme::fromArray($raw['theme'], $file) : null,
         );
     }
 

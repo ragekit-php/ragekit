@@ -29,6 +29,7 @@ final class ImageCompileTest extends TestCase
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==');
         file_put_contents("$this->dir/assets/logo.png", $png);
         file_put_contents("$this->dir/assets/sun.png", $png);
+        file_put_contents("$this->dir/assets/logo-light.png", $png);
     }
 
     private function app(): ClassInfo
@@ -68,7 +69,7 @@ final class ImageCompileTest extends TestCase
             }
             file_put_contents("$this->dir/app.slint", $out->slint);
             $command = [$compiler, "$this->dir/app.slint", '-f', 'cpp', '--embed-resources=embed-files', '-o', "$this->dir/app.h"];
-            foreach ($out->libraries as $name => $path) {
+            foreach ($out->librariesIn(dirname($command[1])) as $name => $path) {
                 array_push($command, '-L', "$name=$path");
             }
             exec(implode(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $lines, $code);
@@ -92,6 +93,67 @@ final class ImageCompileTest extends TestCase
         $out = $this->compile([$this->screen('<Image source="{{ $assets->images->logo }}" />')]);
         self::assertStringContainsString('source: @image-url("' . $this->dir . '/assets/logo.png");', $out->slint);
         self::assertContains(realpath("$this->dir/assets/logo.png"), array_map('realpath', $out->images));
+    }
+
+    /** @return ClassInfo an app whose LOGO has a LOGO_LIGHT twin */
+    private function twinned(): ClassInfo
+    {
+        return new ClassInfo('Demo\MyApp', 'MyApp', "$this->dir/MyApp.php", false, '', isApp: true, assets: [
+            ['group' => 'images', 'class' => 'Demo\Images', 'found' => true, 'constants' => ['LOGO' => 'assets/logo.png', 'LOGO_LIGHT' => 'assets/logo-light.png']],
+        ]);
+    }
+
+    private function compileTwinned(string $rk, bool $slint = true): CompiledViews
+    {
+        $app = $this->twinned();
+        $classes = [$app->name => $app, 'Demo\\Home' => $this->screen($rk)];
+        $kits = KitRegistry::load([self::ROOT . '/kits/material/kit.yml', self::ROOT . '/kits/shadcn/kit.yml'], '/rk');
+        $out = (new SlintCompiler($kits, 'shadcn', $this->dir))->compile($classes);
+        if ($slint) {
+            $compiler = InstalledToolchain::slintHome() . '/bin/slint-compiler';
+            if (!is_file($compiler)) {
+                self::markTestSkipped('needs the Slint toolchain');
+            }
+            file_put_contents("$this->dir/app.slint", $out->slint);
+            $command = [$compiler, "$this->dir/app.slint", '-f', 'cpp', '--embed-resources=embed-files', '-o', "$this->dir/app.h"];
+            foreach ($out->librariesIn($this->dir) as $name => $path) {
+                array_push($command, '-L', "$name=$path");
+            }
+            exec(implode(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $lines, $code);
+            self::assertSame(0, $code, implode("\n", $lines));
+        }
+        return $out;
+    }
+
+    public function testLightTwinSwitchesWithTheScheme(): void
+    {
+        $out = $this->compileTwinned('<Image source="{{ $assets->images->logo }}" />');
+        self::assertStringContainsString('source: (RkScheme.dark ? @image-url("' . $this->dir . '/assets/logo.png") : @image-url("' . $this->dir . '/assets/logo-light.png"));', $out->slint);
+    }
+
+    public function testLightTwinStillAddressable(): void
+    {
+        $out = $this->compileTwinned('<Image source="{{ $assets->images->logoLight }}" />');
+        self::assertStringContainsString('source: @image-url("' . $this->dir . '/assets/logo-light.png");', $out->slint);
+    }
+
+    public function testLightTwinInAChildComponentAndFallback(): void
+    {
+        $app = $this->twinned();
+        $classes = [$app->name => $app, 'Demo\\Home' => $this->screen('<Badge />'), 'Demo\\Badge' => $this->child('<Image source="{{ $assets->images->logo }}" />')];
+        $kits = KitRegistry::load([self::ROOT . '/kits/material/kit.yml', self::ROOT . '/kits/shadcn/kit.yml'], '/rk');
+        $out = (new SlintCompiler($kits, 'shadcn', $this->dir))->compile($classes);
+        self::assertStringContainsString('RkScheme.dark ? @image-url', $out->slint);
+        $out = $this->compileTwinned('<Image source="{{ $cover }}" fallback="{{ $assets->images->logo }}" />');
+        self::assertStringContainsString('? root.', $out->slint);
+        self::assertStringContainsString('RkScheme.dark ? @image-url', $out->slint);
+    }
+
+    public function testTwinnedSourceWithFallbackIsNotWrapped(): void
+    {
+        $out = $this->compileTwinned("<VStack>\n<Image source=\"{{ \$assets->images->logo }}\" fallback=\"{{ \$assets->images->logoLight }}\" />\n<ImageViewer source=\"{{ \$assets->images->logo }}\" fallback=\"{{ \$assets->images->logoLight }}\" />\n</VStack>");
+        self::assertStringNotContainsString('.width > 0', $out->slint);
+        self::assertStringContainsString('(RkScheme.dark ? @image-url', $out->slint);
     }
 
     public function testUnknownAsset(): void

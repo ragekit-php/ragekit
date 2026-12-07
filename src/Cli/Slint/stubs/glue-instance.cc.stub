@@ -13,6 +13,11 @@ public:
             return slint::CloseRequestResponse::KeepWindowShown;
         });
         {{ windowCommands }}
+        os_.watch(handle_, [weak = slint::ComponentWeakHandle<{{ name }}>(handle_)](int scheme) {
+            if (auto handle = weak.lock()) {
+                (*handle)->set_rk_os_scheme(scheme);
+            }
+        });
     }
     {{ frameless }}
     slint::Window &window() override { return handle_->window(); }
@@ -25,9 +30,16 @@ public:
         slint::SharedString text = handle_->invoke_rk_paste();
         return std::string(text.data(), text.size());
     }
+    void set_theme(int scheme) override
+    {
+        handle_->set_rk_theme(scheme);
+        handle_->invoke_rk_apply_scheme();
+    }
+    bool dark() override { return handle_->get_rk_dark(); }
     {{ setters }}
 
 private:
     slint::ComponentHandle<{{ name }}> handle_;
+    rk::scheme::OsWatch os_; // after handle_: destroyed first
     {{ members }}
 };

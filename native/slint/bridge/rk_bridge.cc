@@ -115,6 +115,7 @@ std::map<int64_t, std::unique_ptr<slint::Timer>> timers;
 std::vector<std::unique_ptr<slint::Timer>> parkedTimers;
 
 int64_t nextWindow = 1;
+int32_t theme = -1; // RageKit\Theme's scheme (rk_set_theme); -1: none set, windows keep the build's
 std::map<int64_t, bool> maximized; // last maximised state reported to PHP, per frameless window
 
 rk::Instance *find(int64_t window)
@@ -253,6 +254,9 @@ RK_API int64_t rk_open(const char *screen, size_t screen_len, const char *title,
     nextWindow++;
     instance->window().set_size(slint::LogicalSize(slint::Size<float>{static_cast<float>(width), static_cast<float>(height)}));
     instance->set_title(std::string_view(title, title_len));
+    if (theme >= 0) {
+        instance->set_theme(theme); // before show(): no frame in the build's scheme first
+    }
     instance->show();
     if (instance->frameless()) {
         rk::win::make_floating(instance->window());
@@ -260,6 +264,13 @@ RK_API int64_t rk_open(const char *screen, size_t screen_len, const char *title,
     rk::win::skip_frames_while_minimised(instance->window());
     windows.emplace(id, std::move(instance));
     platformIsReady(); // the UI thread has created a window: Slint's platform lives here now
+    // The scheme it shows (RageKit\Theme::isDark()), once PHP knows the window: on the loop's next
+    // turn. Later changes come from the window itself (changed rk-dark).
+    slint::invoke_from_event_loop([id] {
+        if (auto *instance = find(id)) {
+            rk::emit_action(id, -4, instance->dark() ? "1" : "0");
+        }
+    });
     return id;
 }
 
@@ -535,6 +546,14 @@ RK_API const char *rk_clipboard_image(const char *folder, size_t folder_len, siz
 RK_API int rk_clipboard_has_image(void)
 {
     return rk::clip::has_image() ? 1 : 0;
+}
+
+RK_API void rk_set_theme(int32_t scheme)
+{
+    theme = scheme;
+    for (auto &[id, instance] : windows) {
+        instance->set_theme(scheme);
+    }
 }
 
 RK_API void rk_run(void)

@@ -10,15 +10,20 @@ use Demo\Screens\LayoutScreen;
 use Demo\Screens\NavigationScreen;
 use Demo\Screens\OverlaysScreen;
 use RageKit\Screen;
+use RageKit\Theme;
 use RageKit\Window;
 
 /**
  * The window's own title bar and a sidebar of sections (pressable Views); each section is a screen,
- * swapped in place by the navigator. A screen keeps its state when you come back to it.
+ * swapped in place by the navigator. A screen keeps its state when you come back to it. Below the
+ * sections, the colour scheme: System (follow the OS), Light or Dark, for every window at once.
  */
 final class KitchenSinkWindow extends Window
 {
     public const SECTIONS = ['Inputs', 'Display', 'Navigation', 'Layout', 'Overlays', 'Chat', 'Desktop'];
+
+    /** The schemes the sidebar offers (RageKit\Theme::SYSTEM, LIGHT, DARK, capitalised). */
+    public const SCHEMES = ['System', 'Light', 'Dark'];
 
     public const STYLES = [
         'sidebar' => ['width' => 168, 'padding' => 8, 'gap' => 2, 'backgroundColor' => 'rgba(127, 127, 127, 0.05)'],
@@ -26,6 +31,7 @@ final class KitchenSinkWindow extends Window
             'height' => 36, 'paddingHorizontal' => 12, 'borderRadius' => 8, 'transition' => 120],
         'active' => ['backgroundColor' => 'rgba(127, 127, 127, 0.18)'],
         'hovered' => ['backgroundColor' => 'rgba(127, 127, 127, 0.09)'],
+        'schemeHeading' => ['color' => 'theme.muted-foreground', 'marginTop' => 16],
     ];
 
     /** The section shown, and the one under the pointer. */
@@ -49,6 +55,17 @@ final class KitchenSinkWindow extends Window
         $this->visited[$this->current] = $this->navigator()->top();
         $this->current = $section;
         $this->navigator()->replace($this->visited[$section] ?? self::screen($section));
+    }
+
+    /** The scheme shown as chosen: what Theme::set() chose, else the build's (shadcn dark, Material system). */
+    public function currentScheme(): string
+    {
+        return ucfirst(Theme::current());
+    }
+
+    public function setScheme(string $scheme): void
+    {
+        Theme::set(strtolower($scheme));
     }
 
     public function hover(string $section): void

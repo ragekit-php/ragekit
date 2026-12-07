@@ -1,0 +1,23 @@
+// RageKit\Theme. rk-theme: the scheme the app chose (0 follows the OS, 1 light, 2 dark; the build's
+// until Theme::set()); rk-os-scheme: the OS's (0 no preference, 1 light, 2 dark), kept current
+// natively (native/slint/window/scheme.h). Slint's own Palette.color-scheme follows the OS only until
+// something assigns it, so once a scheme was forced, `system` assigns the OS's scheme itself; a window
+// that never needs to (rk-theme 0 from the start) keeps Slint's binding.
+in property <int> rk-theme: {{ scheme }};
+in property <int> rk-os-scheme;
+property <ColorScheme> rk-scheme: root.rk-theme == 1 ? ColorScheme.light : root.rk-theme == 2 ? ColorScheme.dark
+    : root.rk-os-scheme == 1 ? ColorScheme.light : root.rk-os-scheme == 2 ? ColorScheme.dark : ColorScheme.unknown;
+// Called natively right after rk-theme is set too: a window about to show has its scheme from the
+// first frame (changed handlers run later).
+public function rk-apply-scheme() {
+    Palette.color-scheme = root.rk-scheme;
+}
+changed rk-scheme => { root.rk-apply-scheme(); }
+// What the window shows (Theme::isDark()): RkScheme in the generated @ragekit-theme (rk-theme.slint).
+out property <bool> rk-dark: RkScheme.dark;
+changed rk-dark => { root.action(-4, root.rk-dark ? "1" : "0"); }
+init => {
+    if (root.rk-theme != 0) {
+        root.rk-apply-scheme();
+    }
+}

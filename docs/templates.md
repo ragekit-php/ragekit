@@ -734,7 +734,9 @@ public const STYLES = [
 - Any style property can also be an attribute, which wins over named styles, React Native's
   inline style: `<View style="bar" width="{{ $progress * 200 }}" />`. Numbers can be
   expressions; colours must be literal (switch colours with `@style`).
-- Share styles between classes with PHP itself: `public const STYLES = [...Theme::STYLES, …]`.
+- A colour can name a theme colour: `'backgroundColor' => 'theme.card'`. It follows light and dark
+  and the app's brand colours (see [Themes](#themes-light-and-dark)).
+- Share styles between classes with PHP itself: `public const STYLES = [...AppStyles::STYLES, …]`.
 - A property set only by a conditional style needs a base value too, except backgrounds, borders,
   corners, opacity, padding and gap (they default to none).
 - In `ragekit dev`, editing `STYLES` reloads the UI like a template edit.
@@ -747,7 +749,7 @@ public const STYLES = [
 | `alignSelf` | `auto`, `flex-start`, `flex-end`, `center`, `stretch` | every element |
 | `opacity` | 0 to 1 | every element |
 | `position` + `top`, `right`, `bottom`, `left` | `relative` / `absolute`, pixels | children of a `<View>` |
-| `backgroundColor`, `borderColor` | `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `transparent` | `<View>` |
+| `backgroundColor`, `borderColor` | `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `transparent`, `'theme.<name>'` | `<View>` |
 | `borderWidth`, `borderRadius` | pixels | `<View>` |
 | `overflow` | `visible`, `hidden` (clip) | `<View>` |
 | `shadowColor`, `shadowRadius`, `shadowOffset` (`['width' => x, 'height' => y]`) | colour, pixels | `<View>` (GPU renderers only) |
@@ -767,6 +769,128 @@ items), `alignItems: 'baseline'`, `lineHeight`, named colours like `'red'`.
 **Kit elements** (Button, Badge, Entry…) take only the outer-box styles: size, margin, flex,
 position and opacity (Label also takes text styles). How a kit draws them is the kit's business: to
 change it, copy the kit into your app with `ragekit eject <kit>`.
+
+## Themes: light and dark
+
+Every kit draws a light and a dark scheme. By default shadcn shows dark and Material follows the
+OS. Choose in `project.yml`:
+
+```yaml
+ragekit:
+  theme: light      # light, dark or system (follow the OS, also when it changes)
+```
+
+### Switching while the app runs
+
+```php
+use RageKit\Theme;
+
+public function useDark(): void
+{
+    Theme::set(Theme::DARK);      // Theme::LIGHT, Theme::DARK or Theme::SYSTEM
+}
+```
+
+- `Theme::set()` takes `'light'`, `'dark'` or `'system'`; anything else throws
+  `InvalidArgumentException`.
+- It applies to every open window and every window opened later. Only the colours change: state,
+  windows and their screens stay as they are.
+- `Theme::current()` is what `set()` chose (`'system'` too), else the build's scheme.
+- `Theme::isDark()` is what the windows show now. Under `system` it follows the OS, also when the
+  user switches while the app runs, and bindings that read it update. Until the first window has
+  shown, it goes by `current()` (`system` counts as light).
+
+### Remembering the user's choice
+
+RageKit doesn't store the choice: save it where your app keeps its settings, and set it again in
+`createStore()`. That runs before the main window opens, so the window never shows the other
+scheme first:
+
+```php
+final class MyApp extends App
+{
+    protected function createStore(): RootStore
+    {
+        $store = new AppStore(new Settings($this->cacheDir() . '/settings.json'));
+        Theme::set($store->settings->scheme());
+        return $store;
+    }
+}
+
+final class Settings extends Store
+{
+    public function __construct(private readonly string $file)
+    {
+    }
+
+    public function scheme(): string
+    {
+        $saved = is_file($this->file) ? json_decode((string) file_get_contents($this->file), true) : null;
+        $scheme = is_array($saved) ? ($saved['scheme'] ?? null) : null;
+        // A hand-edited file mustn't stop the app starting: Theme::set() throws on an unknown name.
+        return in_array($scheme, [Theme::LIGHT, Theme::DARK, Theme::SYSTEM], true) ? $scheme : Theme::SYSTEM;
+    }
+
+    public function setScheme(string $scheme): void
+    {
+        Theme::set($scheme);
+        file_put_contents($this->file, json_encode(['scheme' => $scheme]));
+    }
+}
+```
+
+A screen then calls `onClick="$store->settings->setScheme('dark')"`.
+
+### Colours by name in styles
+
+Any colour in `STYLES` or `@style` (`backgroundColor`, `borderColor`, `color`, `shadowColor`) can
+name a theme colour instead of a literal one:
+
+```php
+public const STYLES = [
+    'panel' => ['backgroundColor' => 'theme.card', 'borderColor' => 'theme.border', 'borderWidth' => 1],
+    'hint' => ['color' => 'theme.muted-foreground'],
+];
+```
+
+The names every kit provides: `background`, `foreground`, `card`, `card-foreground`, `muted`,
+`muted-foreground`, `border`, `input`, `ring`, `primary`, `primary-foreground`, `secondary`,
+`secondary-foreground`, `accent`, `accent-foreground`, `destructive`, `destructive-foreground`;
+plus your app's own names (below). They switch with the scheme.
+
+- An unknown name is a build error that lists the known ones.
+- A name has no alpha suffix (`theme.primary/50` isn't supported); add an app colour with the
+  alpha you want instead.
+- A kit without theme colours (an ejected or custom kit from before 0.11, see
+  [kits](kits.md#theme-colours)) makes `theme.<name>` a build error.
+
+### Brand colours and your own names
+
+```yaml
+ragekit:
+  theme:
+    scheme: system          # optional: without it, the kit's default
+    light: { primary: '#0096a1', primary-foreground: '#ffffff', success: '#16a34a' }
+    dark: { primary: '#2cc4cf', success: '#22c55e' }
+```
+
+- A kit name (`primary`) replaces the kit's colour in that scheme. Giving it for one scheme only is
+  fine: the other keeps the kit's.
+- Any other name (`success`) is your app's own colour, used as `theme.success`. It needs a value
+  for both schemes.
+- Colours take the same forms as styles (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`). Quote
+  them in YAML: an unquoted `#` starts a comment.
+- shadcn draws its own elements with your colours (buttons, focus rings, …). Material can't
+  pass them on to the components of Slint's Material library (its buttons, text fields, switches,
+  sliders and progress bars: their palette is private); your styles and the parts RageKit draws
+  itself (the destructive button, Select, Alert, the Dialog panel, menus, the title bar's buttons,
+  …) use them. A destructive Alert and button use `destructive`; the Dialog panel uses `card`.
+- `ragekit dev` doesn't watch project.yml: after editing its `theme:`, restart the dev session.
+
+### Images
+
+A registered image can have a light variant: `LOGO_LIGHT` shows instead of `LOGO` while the scheme
+is light. See [Image](#image).
 
 ## Core elements
 
@@ -1049,6 +1173,11 @@ protected function assets(): array
 Templates show them as `$assets->images->logo` (`APP_LOGO` is written `appLogo`); PHP uses
 `Images::LOGO`. The build checks every file exists and embeds them all, so a bound value can switch
 between them without reading the disk: `public string $icon = Images::SUN;`.
+
+**Light and dark variants:** a constant ending in `_LIGHT` is the light variant of the one without
+it (`LOGO` and `LOGO_LIGHT`). `{{ $assets->images->logo }}` then shows `LOGO_LIGHT` while the scheme
+is light and `LOGO` otherwise (`logoLight` still names the light file alone). `BANNER_LIGHT` without
+`BANNER` is a build error. Bound images aren't switched: pick in PHP with `Theme::isDark()`.
 
 **A bound source** is a string property, method or `$store` value, read on every update:
 

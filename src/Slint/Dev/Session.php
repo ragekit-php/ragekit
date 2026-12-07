@@ -64,6 +64,9 @@ final class Session
             $saved = json_decode((string) file_get_contents($stateFile), true);
             self::$restore = $saved['windows'] ?? [];
             self::$restoreStores = $saved['stores'] ?? [];
+            if (($saved['theme'] ?? '') !== '') {
+                \RageKit\Theme::set((string) $saved['theme']); // reaches the shell once the app exists (Theme::attach)
+            }
         }
     }
 
@@ -266,7 +269,8 @@ final class Session
         }
         // Written next to it and renamed: a restart (SIGTERM) mid-write must not leave half a file.
         $temp = self::$stateFile . '.tmp';
-        file_put_contents($temp, json_encode(['windows' => $windows] + ($stores === [] ? [] : ['stores' => $stores]), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+        $theme = \RageKit\Theme::chosen();
+        file_put_contents($temp, json_encode(['windows' => $windows] + ($stores === [] ? [] : ['stores' => $stores]) + ($theme === '' ? [] : ['theme' => $theme]), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
         rename($temp, self::$stateFile);
     }
 

@@ -112,6 +112,10 @@ public:
     /** The clipboard, through the window's hidden TextInput (RageKit\Clipboard). */
     virtual void copy_text(std::string_view) {}
     virtual std::string paste_text() { return ""; }
+    /** RageKit\Theme: the scheme the app chose (rk-theme: 0 follows the OS, 1 light, 2 dark). */
+    virtual void set_theme(int) {}
+    /** Whether the window shows the dark scheme now (rk-dark). */
+    virtual bool dark() { return false; }
 };
 
 /** Generated: creates the compiled screen named `screen`, or nullptr. */

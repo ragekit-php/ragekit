@@ -83,6 +83,38 @@ final class ShellTest extends TestCase
         self::assertStringNotContainsString('error', strtolower($shellLog));
     }
 
+    /**
+     * set-theme before the first window: it opens dark and says so (action -4 "1") once PHP is ready;
+     * a template reload rebuilds it dark, and a window opened after that is dark too (headless the
+     * OS has no preference: Material alone would show light).
+     */
+    public function testThemeLineReachesNewAndReloadedWindows(): void
+    {
+        [$shell, $entries] = $this->buildShellAndEntries();
+        $log = "$this->dir/app.log";
+        $proc = $this->start($shell, $entries, $log, 'theme');
+        $this->waitFor($log, "event 1 -4 1
+");
+        fwrite($this->stdin, "reload
+");
+        $this->waitFor($log, "opened 2
+");
+        $this->waitFor($log, "event 2 -4 1
+");
+        $this->waitFor($log, "event 1 -4 1
+", 2);
+        fwrite($this->stdin, "stop
+");
+        fclose($this->stdin);
+        self::assertSame(0, proc_close($proc));
+        $lines = (string) file_get_contents($log);
+        self::assertStringNotContainsString('-4 0', $lines);
+        $shellLog = (string) file_get_contents("$this->dir/shell.log");
+        self::assertStringContainsString("theme 2
+", $shellLog);
+        self::assertStringNotContainsString('error', strtolower($shellLog));
+    }
+
     /** set-rows: a collection's struct rows and a list shown as images, updated in place. */
     public function testSetRows(): void
     {
@@ -292,8 +324,8 @@ final class ShellTest extends TestCase
         $frame = new ClassInfo('Demo\\L', 'L', "$project/L.php", false, "$project/L.rk", isWindow: true);
         $kits = KitRegistry::load(["$root/kits/material/kit.yml"], $root);
         $view = new ClassInfo('Demo\\V', 'V', "$project/V.php", true, "$project/V.rk", ['tags' => 'list'], constants: ['STYLES' => [
-            'box' => ['flexDirection' => 'row', 'flexWrap' => 'wrap', 'gap' => 4, 'backgroundColor' => '#111111', 'padding' => 8],
-            'corner' => ['position' => 'absolute', 'top' => 0, 'right' => 0],
+            'box' => ['flexDirection' => 'row', 'flexWrap' => 'wrap', 'gap' => 4, 'backgroundColor' => 'theme.card', 'padding' => 8],
+            'corner' => ['position' => 'absolute', 'top' => 0, 'right' => 0, 'color' => 'theme.primary'],
         ]]);
         $devices = new ClassInfo('Demo\\Devices', 'Devices', "$project/Devices.php", false, '', isCollection: true, of: 'Demo\\Device', ofFound: true,
             props: ['name' => 'string', 'image' => 'string', 'level' => 'float']);

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # demo/kitchen-sink under Xvfb: opens every section of the sidebar and every tab, and uses a few
 # things on the way (a right-click menu, 200 chat messages, a new key, the tray and notification
-# buttons without a desktop), checking the app keeps running and the window keeps its size (an
-# element that caps a column's width shrinks the whole window). Extra arguments go to ragekit
-# build, e.g. --kit=material. Needs DISPLAY (Xvfb :99, no window manager), xwininfo, python3.
+# buttons without a desktop, the light/dark switch), checking the app keeps running and the
+# window keeps its size (an element that caps a column's width shrinks the whole window). Extra
+# arguments go to ragekit build, e.g. --kit=material. Needs DISPLAY (Xvfb :99, no window manager), xwininfo, python3.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -84,6 +84,14 @@ timeout 5 import -window "$window" "$tmp/burst-down.png"
     || fail "after bursts of messages, the chat wasn't at its last message"
 step "Desktop: new key, tray, notification" 80,287 343,468 343,318 675,168
 step "back to Inputs" 80,59
+# The sidebar's scheme switch (RageKit\Theme::set): every scheme once; light and dark show in the
+# content area's background.
+luma() { timeout 5 import -window "$window" "$tmp/$1.png"; convert "$tmp/$1.png" -crop 1x1+500+600 -format '%[fx:int(255*luma)]' info:; }
+step "Theme: system" 80,366
+step "Theme: light" 80,404
+[ "$(luma light)" -gt 128 ] || fail "Light didn't show a light background"
+step "Theme: dark" 80,442
+[ "$(luma dark)" -lt 128 ] || fail "Dark didn't show a dark background"
 python3 -I "$root/tests/e2e/xclose.py" "$window"
 wait "$pid"
 rm -rf "$tmp"

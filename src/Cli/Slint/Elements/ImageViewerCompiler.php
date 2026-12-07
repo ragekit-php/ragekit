@@ -34,7 +34,7 @@ final class ImageViewerCompiler implements ElementCompiler
         }
         $raw = $element->attributes['source'] ?? throw TemplateException::at($element, '<ImageViewer> needs source="…": a path, URL or {{ bound image }}');
         $source = $context->values->value($raw, 'image', null, $scope, $element, 'source');
-        if (isset($element->attributes['fallback']) && !str_starts_with($source, '@image-url(')) {
+        if (isset($element->attributes['fallback']) && !\RageKit\Cli\Slint\ValueCompiler::isStaticImage($source)) {
             $fallback = $context->values->staticImage($element->attributes['fallback'], $element, 'fallback');
             $source = "$source.width > 0 ? $source : $fallback";
         }

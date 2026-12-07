@@ -152,6 +152,11 @@ final class RecordingBackend implements Backend
         return '';
     }
 
+    public function setTheme(int $scheme): void
+    {
+        $this->calls[] = "theme $scheme";
+    }
+
     public function registerLink(string $scheme): string
     {
         $this->calls[] = "register $scheme";

@@ -26,6 +26,7 @@ done
 # demo/ (demos, kitchen sink, title bar share those build folders), so it stays one job, in order.
 tests=(
     "Demos and kitchen sink (in demo/: normal builds, kitchen sink also Nano)|$e2e/demos.sh && DEMOS=kitchen-sink $e2e/demos.sh --nano && $e2e/kitchen-sink.sh && $e2e/kitchen-sink.sh --kit=material && $e2e/titlebar.sh"
+    "Theme: light, dark and system, brand colours and light images (both kits, normal and Nano)|$e2e/theme.sh && $e2e/theme.sh --nano && $e2e/theme.sh --kit=shadcn && $e2e/theme.sh --kit=shadcn --nano"
     "ScrollView as a chat (normal, Nano, virtual)|$e2e/scroll.sh && $e2e/scroll.sh --nano && VIRTUAL=1 $e2e/scroll.sh"
     "Clipboard, text and pasted images (normal and Nano)|$e2e/clipboard.sh && $e2e/clipboard.sh --nano && $e2e/paste-image.sh && $e2e/paste-image.sh --nano"
     "Pressable Views, context menus and shortcuts (normal, Nano, Material)|$e2e/pressable.sh && $e2e/pressable.sh --nano && $e2e/pressable.sh --kit=material"

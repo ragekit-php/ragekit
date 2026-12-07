@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RageKit\Cli\Slint;
 
 use RageKit\Cli\Kits\KitRegistry;
+use RageKit\Cli\Kits\KitTheme;
 use RageKit\Cli\Slint\Elements\StackCompiler;
 use RageKit\Cli\Templates\AssetRegistry;
 use RageKit\Cli\Templates\ClassInfo;
@@ -37,7 +38,15 @@ final class SlintCompiler
         private readonly bool $dev = false,
         /** The app's icon (project.yml ragekit: icon:), absolute: every window shows it. */
         private readonly string $icon = '',
+        /** project.yml `theme:`: the scheme windows start with (else the active kit's). */
+        private readonly ThemeConfig $theme = new ThemeConfig(),
     ) {
+    }
+
+    /** The active kit's kit.yml `theme:` (a kit without one follows the OS, light without a preference). */
+    private function kitTheme(): KitTheme
+    {
+        return $this->kits->get($this->activeKit)->theme ?? new KitTheme();
     }
 
     /** A binding's Slint property type. */
@@ -112,7 +121,9 @@ final class SlintCompiler
         $this->values->useAssets($this->assets);
         $rows = new RowTypes($collections);
         $this->values->useCollections($rows);
-        $this->elements = new ElementDispatcher($this->kits, $this->activeKit, $this->children, $this->values, $this->dev, $this->projectRoot);
+        $kit = $this->kits->get($this->activeKit);
+        $themeColors = new ThemeColors($this->activeKit, $kit->theme, $this->theme->appNames());
+        $this->elements = new ElementDispatcher($this->kits, $this->activeKit, $this->children, $this->values, $this->dev, $this->projectRoot, $themeColors);
         $window = $this->windowComponent();
         $definitions = [];
         foreach ($this->childOrder() as $child) {
@@ -139,6 +150,10 @@ final class SlintCompiler
             $windows[] = $model;
         }
 
+        // Styles named kit colours (theme.card): their expressions read the kit's globals (Shad, …).
+        foreach ($themeColors->kitGlobals() as $global) {
+            $this->elements->useKit($kit, $global);
+        }
         $imports = [];
         foreach ($this->elements->imports() as $file => $components) {
             $imports[] = 'import { ' . implode(', ', array_keys($components)) . ' } from ' . TextAttribute::slintString($file) . ';';
@@ -163,6 +178,8 @@ final class SlintCompiler
             $windows,
             $root?->name,
             $this->assets,
+            $this->theme->resolve($this->kitTheme()->default),
+            ThemeEmitter::emit($this->theme, $this->kits->get($this->activeKit)->theme),
         );
     }
 
@@ -321,6 +338,9 @@ final class SlintCompiler
         return Code::stub('window', [
             'name' => $model->name,
             'window' => $window,
+            'theme' => Code::stub('window-theme', [
+                'scheme' => (string) $this->theme->wire($this->kitTheme()->default),
+            ]),
             'dev' => ($this->dev ? Code::stub('window-dev', []) : '') . $this->iconLine(),
             'frameless' => $frame !== null ? Code::stub('window-frameless', []) : '',
             'properties' => implode("\n", $properties),

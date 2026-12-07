@@ -11,8 +11,11 @@ namespace RageKit\Cli\Slint;
  */
 final class ScreensJson
 {
-    /** @param list<WindowModel> $windows */
-    public static function emit(array $windows): string
+    /**
+     * @param list<WindowModel> $windows
+     * @param string $theme the scheme windows start with (Screens::theme())
+     */
+    public static function emit(array $windows, string $theme = 'system'): string
     {
         $out = [];
         foreach ($windows as $window) {
@@ -35,7 +38,7 @@ final class ScreensJson
                 'pages' => $pages,
             ];
         }
-        return json_encode(['windows' => $out], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR) . "\n";
+        return json_encode(['theme' => $theme, 'windows' => $out], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR) . "\n";
     }
 
     /**

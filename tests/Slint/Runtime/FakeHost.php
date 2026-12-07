@@ -89,6 +89,7 @@ namespace {
     function slint_utc_offset(int $at): int { return 3600; }
     function slint_clipboard_set(string $text): void { FakeHost::$calls[] = "copy $text"; FakeHost::$clipboard = $text; }
     function slint_clipboard_get(): string { return FakeHost::$clipboard; }
+    function slint_set_theme(int $scheme): void { FakeHost::$calls[] = "theme $scheme"; }
     function slint_set_event_dispatcher(mixed $fn): void { FakeHost::$eventDispatcher = $fn; }
     function slint_app_dir(): string { return '/app'; }
     function slint_print_error(string $line): void { FakeHost::$calls[] = "error $line"; }

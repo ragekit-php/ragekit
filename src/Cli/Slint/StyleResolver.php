@@ -26,9 +26,13 @@ final class StyleResolver
 
     private readonly ExpressionCompiler $expressions;
 
-    public function __construct(ValueCompiler $values)
+    private readonly ThemeColors $theme;
+
+    /** @param ThemeColors|null $theme the names 'theme.<name>' may use (null: app names none, kit unknown) */
+    public function __construct(ValueCompiler $values, ?ThemeColors $theme = null)
     {
         $this->expressions = new ExpressionCompiler($values);
+        $this->theme = $theme ?? new ThemeColors();
     }
 
     /**
@@ -227,13 +231,39 @@ final class StyleResolver
 
     private function color(string $property, mixed $value, Element $element, string $where): string
     {
+        if (is_string($value) && str_starts_with(trim($value), 'theme.')) {
+            return $this->themeColor($property, substr(trim($value), 6), $element, $where);
+        }
+        return self::colorLiteral($value)
+            ?? throw TemplateException::at($element, "{$where}$property '" . (is_scalar($value) ? $value : gettype($value)) . "' " . self::NOT_A_COLOR);
+    }
+
+    /** 'theme.<name>': the kit's colour or the app's (ThemeColors), a binding that follows the window's scheme. */
+    private function themeColor(string $property, string $name, Element $element, string $where): string
+    {
+        $expression = $this->theme->expression($name);
+        if ($expression !== null) {
+            return $expression;
+        }
+        if (!$this->theme->kitHasColours()) {
+            throw TemplateException::at($element, "{$where}$property theme.$name: kit {$this->theme->kitName()} has no theme colours (theme: in its kit.yml, see docs/kits.md)");
+        }
+        throw TemplateException::at($element, "{$where}$property theme.$name isn't a theme colour; known: " . implode(', ', $this->theme->names()));
+    }
+
+    /** How a value that isn't a colour is reported (after the value). */
+    public const NOT_A_COLOR = "isn't a colour; use #rgb, #rrggbb, #rrggbbaa, rgb(), rgba() or transparent";
+
+    /** A literal colour as Slint writes it (#rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), transparent), else null. */
+    public static function colorLiteral(mixed $value): ?string
+    {
         $text = is_string($value) ? trim($value) : '';
         if ($text === 'transparent'
             || preg_match('/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $text) === 1
             || preg_match('/^rgba?\(\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*){2,3}\)$/', $text) === 1) {
             return $text;
         }
-        throw TemplateException::at($element, "{$where}$property '" . (is_scalar($value) ? $value : gettype($value)) . "' isn't a colour; use #rgb, #rrggbb, #rrggbbaa, rgb(), rgba() or transparent");
+        return null;
     }
 
     private function weight(string $property, mixed $value, Element $element, string $where): string

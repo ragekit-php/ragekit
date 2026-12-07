@@ -112,8 +112,10 @@ More from `demo/kitchen-sink`:
 - **Rageblade templates and React Native styles.** Blade-style `{{ }}`, `@foreach`, `@if` and
   `@style`, typed and compiled ahead of time; style objects with React Native's property names;
   `<View>` with flexbox (including wrapping) and absolute positioning.
-- **Kits.** The same template builds with `shadcn` (dark, minimal) or `material` (Material 3), or
+- **Kits.** The same template builds with `shadcn` (minimal) or `material` (Material 3), or
   with a kit you write. `ragekit eject shadcn` copies a kit into your app to restyle it freely.
+- **Themes.** Light and dark in every kit, switched at runtime with `Theme::set()` or following the
+  OS; styles name colours (`'theme.card'`) and project.yml sets brand colours.
 - **Hot reload.** `ragekit dev` reloads templates in place and restarts only your PHP when it
   changes, keeping the screen's state (Linux and Windows).
 - **Native modules.** Device and OS features as runtime-loaded libraries with a PHP API, starting
@@ -190,7 +192,7 @@ On Windows, run `setup.ps1` instead of `setup.sh`.
 - [Generators](docs/make.md) — `ragekit make:screen` and friends, where things go, `stub:publish`
 - [Kits](docs/kits.md) — choosing and writing UI kits
 - [Native modules](docs/modules.md) — using and writing modules (audio, http, crypto, keyring, notifications, tray)
-- [Runtime cheat sheet](docs/modules-cheatsheet.md) — clipboard, timers, keyring, http, links, local time, emoji: one example each
+- [Runtime cheat sheet](docs/modules-cheatsheet.md) — clipboard, theme, timers, keyring, http, links, local time, emoji: one example each
 - [Dev mode](docs/dev-mode.md) — `ragekit dev` and hot reload
 - [Architecture](ARCHITECTURE.md) — how the repository is laid out
 - [Changelog](CHANGELOG.md) — what changed in each version, and what counts as breaking

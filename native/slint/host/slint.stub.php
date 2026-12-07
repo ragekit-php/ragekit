@@ -101,6 +101,9 @@ function slint_window_set_visible(int $window, bool $visible): void {}
 /** Brings window $window (titled $title) to the front. */
 function slint_window_raise(int $window, string $title): void {}
 
+/** Every window's scheme (RageKit\Theme): 0 follows the OS, 1 light, 2 dark; windows opened later too. */
+function slint_set_theme(int $scheme): void {}
+
 /** Runs the Slint event loop until slint_quit(). */
 function slint_run(): void {}
 

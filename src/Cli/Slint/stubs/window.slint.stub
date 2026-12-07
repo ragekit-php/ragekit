@@ -8,6 +8,7 @@ export component {{ name }} inherits {{ window }} {
     // Page Up / Page Down presses, counted (a <ScrollView keys="true"> follows them).
     in-out property <int> rk-page-up;
     in-out property <int> rk-page-down;
+    {{ theme }}
     {{ dev }}
     {{ frameless }}
     {{ properties }}

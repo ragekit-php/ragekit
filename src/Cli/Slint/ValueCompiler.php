@@ -404,7 +404,12 @@ final class ValueCompiler
         }
         if ($node !== null) {
             [$group, $name] = $node->value;
-            return $this->embedded($this->asset($group, $name, $element));
+            $dark = $this->asset($group, $name, $element);
+            $light = ($this->assets ?? AssetRegistry::empty())->lightTwin($group, $name);
+            if ($light === null) {
+                return $this->embedded($dark);
+            }
+            return '(RkScheme.dark ? ' . $this->embedded($dark) . ' : ' . $this->embedded($light) . ')';
         }
         if (TextAttribute::hasRefs($raw)) {
             throw TemplateException::at($element, "$attribute=\"$raw\": write a bound image as {{ \$name }}");
@@ -415,6 +420,12 @@ final class ValueCompiler
             throw TemplateException::at($element, "$attribute=\"$raw\": file not found");
         }
         return $this->embedded($path);
+    }
+
+    /** Whether a compiled image expression is embedded at build time (a plain or light/dark @image-url). */
+    public static function isStaticImage(string $expression): bool
+    {
+        return str_starts_with($expression, '@image-url(') || str_starts_with($expression, '(RkScheme.dark ? @image-url(');
     }
 
     private function embedded(string $path): string

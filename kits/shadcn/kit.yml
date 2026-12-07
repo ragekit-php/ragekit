@@ -1,4 +1,4 @@
-# RageKit's shadcn-style kit: dark zinc palette, 8px radius, 1px borders. Self-contained Slint.
+# RageKit's shadcn-style kit: zinc palette (dark by default, light too), 8px radius, 1px borders. Self-contained Slint.
 # Same element contract as kits/material (see src/Cli/Kits/ElementSpec.php and PropSpec.php).
 name: shadcn
 entry: shadcn.slint
@@ -9,6 +9,30 @@ fetch:
     sha256: a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f
     to: fonts/JetBrainsMono-Regular.ttf
 window: ShadWindow
+# Apps start dark (project.yml theme: or RageKit\Theme changes it); dark when no one has a preference.
+# colors: the kit's colour for every theme name (docs/kits.md); app styles name them as theme.<name>.
+# Each Shad colour follows the window's scheme and the app's brand colours (project.yml theme:).
+theme:
+  default: dark
+  unknown: dark
+  colors:
+    background: Shad.background
+    foreground: Shad.foreground
+    card: Shad.card
+    card-foreground: Shad.card-foreground
+    muted: Shad.muted
+    muted-foreground: Shad.muted-foreground
+    border: Shad.border
+    input: Shad.input
+    ring: Shad.ring
+    primary: Shad.primary
+    primary-foreground: Shad.primary-foreground
+    secondary: Shad.secondary
+    secondary-foreground: Shad.secondary-foreground
+    accent: Shad.accent
+    accent-foreground: Shad.accent-foreground
+    destructive: Shad.destructive
+    destructive-foreground: Shad.destructive-foreground
 elements:
   Label:
     component: ShadLabel

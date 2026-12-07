@@ -226,6 +226,14 @@ namespace RageKit\Generated {
      */
     final class Screens
     {
+        /** The build's scheme (project.yml theme:, else the kit's). */
+        public static string $theme = 'system';
+
+        public static function theme(): string
+        {
+            return self::$theme;
+        }
+
         public static function component(Screen $screen): string
         {
             return $screen instanceof FramedScreen ? 'rk-screens-FrameWindow' : 'rk-screens';

@@ -19,7 +19,7 @@ final class Bindings
      * @param array<string, array> $pages by screen class: the page, plus 'window' (its window entry)
      * @param array<string, array<int, string>> $types by window component: each value id's type
      */
-    private function __construct(private readonly array $pages, private readonly array $types = [])
+    private function __construct(private readonly array $pages, private readonly array $types = [], private readonly string $theme = 'system')
     {
     }
 
@@ -27,7 +27,8 @@ final class Bindings
     {
         $pages = [];
         $types = [];
-        foreach (json_decode($json, true, flags: JSON_THROW_ON_ERROR)['windows'] as $window) {
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        foreach ($data['windows'] as $window) {
             foreach ([$window, ...$window['pages']] as $entry) {
                 foreach ($entry['values'] as $value) {
                     $types[$window['name']][$value['id']] = $value['type'];
@@ -41,7 +42,13 @@ final class Bindings
                 $pages[$page['class']] = $page;
             }
         }
-        return new self($pages, $types);
+        return new self($pages, $types, (string) ($data['theme'] ?? 'system'));
+    }
+
+    /** The scheme windows start with (Screens::theme()). */
+    public function theme(): string
+    {
+        return $this->theme;
     }
 
     /** The type of value $id in window component $component ('' if it has none). */

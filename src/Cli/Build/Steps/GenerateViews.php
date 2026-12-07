@@ -9,6 +9,7 @@ use RageKit\Cli\Build\Step;
 use RageKit\Cli\Project\ConfigMerger;
 use RageKit\Cli\Project\SourceFiles;
 use RageKit\Cli\RageKitException;
+use RageKit\Cli\Slint\ThemeConfig;
 use RageKit\Cli\Templates\ClassScanner;
 use RageKit\Cli\Kits\KitRegistry;
 use RageKit\Cli\Templates\ViewGenerator;
@@ -49,6 +50,6 @@ final class GenerateViews implements Step
         $kit = (string) ($project->options['kit'] ?? 'material');
         $kits->get($kit);
         return new ViewProject($classes, $kits, $kit, $outDir, $project->dir, array_values(array_map('strval', (array) ($project->options['modules'] ?? []))),
-            \RageKit\Cli\Build\AppIcon::path($project));
+            \RageKit\Cli\Build\AppIcon::path($project), ThemeConfig::fromOption($project->options['theme'] ?? null));
     }
 }

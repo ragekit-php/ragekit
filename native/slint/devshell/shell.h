@@ -6,6 +6,7 @@
 #include "child.h"
 #include "loopback.h"
 #include "modules.h"
+#include "scheme.h"
 
 #include <slint-interpreter.h>
 
@@ -56,6 +57,8 @@ private:
         float reported = 0;     // the content width checkWidth() last named a cause for
         // set-rows models by property, updated in place; a rebuilt window starts without them.
         std::map<std::string, std::shared_ptr<slint::VectorModel<slint::interpreter::Value>>> models;
+        // Keeps the window's rk-os-scheme current (RageKit\Theme, system); replaced with the instance.
+        std::unique_ptr<rk::scheme::OsWatch> os;
     };
 
     void onPhpLine(unsigned generation, const std::string &line);
@@ -73,6 +76,8 @@ private:
     void windowCommand(int64_t id, const std::string &command);
     bool frameless(const std::string &screen) const;
     void show(Instance &instance, const std::string &screen);
+    static std::unique_ptr<rk::scheme::OsWatch> watchOs(const Instance &instance); // Win::os for it
+    void reportScheme(int64_t id); // action -4: the scheme window `id` shows (RageKit\Theme::isDark())
     void log(const std::string &line) const;
     void status(const std::string &line) const;
 
@@ -89,6 +94,7 @@ private:
     std::vector<std::unique_ptr<slint::Timer>> parkedTimers_;
     void stopTimer(int64_t id);
     int64_t next_ = 1;
+    int theme_ = -1; // RageKit\Theme's scheme (set-theme): 0 system, 1 light, 2 dark; -1 none (the build's)
     bool ready_ = false;   // PHP sent `run`: events are delivered
     bool running_ = false; // a PHP child is alive
     bool quitting_ = false;
