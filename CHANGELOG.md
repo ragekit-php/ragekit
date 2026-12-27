@@ -51,6 +51,9 @@ without `theme:` keeps building, but `theme.<name>` in styles is a build error w
 - Material: the parts RageKit draws (Select, Textarea, outline and ghost buttons, menus, the title
   bar's buttons, …) take the theme's foreground colours, so a brand `foreground` reaches them; a
   pressed destructive button is a shade of the `destructive` colour.
+- shadcn: text on a coloured surface now uses that surface's `-foreground` colour (`secondary-`,
+  `accent-`, `card-`, `destructive-foreground`), so a destructive button's label stays white in light
+  mode and a brand's own foregrounds reach buttons, badges, cards and menus.
 - **TypePHP 0.11.0** (was 0.10.1), with phpx 2.10.0 and php-nano's current master; on Windows, normal
   builds now ship PHP 8.5.14. Two patches are gone because upstream has
   the fixes (Core functions in Nano, php-nano on MSVC); three new ones are in docs/toolchain.md

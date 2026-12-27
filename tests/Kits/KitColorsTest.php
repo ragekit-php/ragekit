@@ -117,6 +117,61 @@ final class KitColorsTest extends TestCase
         }
     }
 
+    /** Text on a coloured surface takes that surface's foreground colour (dark text on red, else). */
+    public function testShadcnTextUsesTheForegroundOfItsSurface(): void
+    {
+        $compiler = InstalledToolchain::slintHome() . '/bin/slint-compiler';
+        if (!is_file($compiler)) {
+            self::markTestSkipped('needs the Slint toolchain');
+        }
+        Fetched::kit('shadcn');
+        $kit = self::kit('shadcn');
+        self::assertNotNull($kit->theme);
+        $brand = ['card-foreground' => 0x010203, 'secondary-foreground' => 0x040506, 'accent-foreground' => 0x070809, 'destructive-foreground' => 0x0a0b0c];
+        $theme = ThemeConfig::fromOption(['dark' => array_map(fn(int $c) => sprintf('#%06x', $c), $brand)]);
+        $expected = [
+            'Button' => ['secondary-foreground', 'accent-foreground', 'destructive-foreground'],
+            'Badge' => ['secondary-foreground', 'destructive-foreground'],
+            'Toggle' => ['secondary-foreground', 'accent-foreground'],
+            'Avatar' => ['secondary-foreground'],
+            'NavList' => ['secondary-foreground', 'accent-foreground'],
+            'Card' => ['card-foreground'],
+            'Alert' => ['card-foreground'],
+            'Select' => ['card-foreground', 'accent-foreground'],
+            'DropdownMenu' => ['card-foreground', 'accent-foreground'],
+        ];
+        $dir = sys_get_temp_dir() . '/rk-kit-foreground-' . uniqid();
+        mkdir($dir);
+        try {
+            file_put_contents("$dir/rk-theme.slint", ThemeEmitter::emit($theme, $kit->theme));
+            $missing = [];
+            foreach ($expected as $element => $names) {
+                $component = $kit->elements[$element]->component;
+                // Bound, or Slint folds the branches of a constant variant or title away.
+                $bound = match ($element) {
+                    'Button', 'Badge' => 'variant: root.v;',
+                    'Card', 'Alert' => 'title: root.v;',
+                    default => '',
+                };
+                file_put_contents("$dir/$element.slint", "import { {$kit->window}, $component } from \"{$kit->entry}\";\n"
+                    . "export component App inherits {$kit->window} { in property <string> v; $component { $bound } }\n");
+                $command = [$compiler, "$dir/$element.slint", '-f', 'cpp', '-o', "$dir/$element.h", '-L', "ragekit-theme=$dir/rk-theme.slint"];
+                $lines = [];
+                exec(implode(' ', array_map('escapeshellarg', $command)) . ' 2>&1', $lines, $code);
+                self::assertSame(0, $code, "$element:\n" . implode("\n", $lines));
+                $colours = self::colours((string) file_get_contents("$dir/$element.h"));
+                foreach ($names as $name) {
+                    if (!in_array(0xff000000 | $brand[$name], $colours, true)) {
+                        $missing[] = "$element: $name";
+                    }
+                }
+            }
+            self::assertSame([], $missing);
+        } finally {
+            exec('rm -rf ' . escapeshellarg($dir));
+        }
+    }
+
     /**
      * The colour literals in Slint's generated C++ (`Color::from_argb_encoded(+4.281124047e9)`), as ARGB ints.
      *

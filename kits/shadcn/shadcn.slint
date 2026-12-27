@@ -103,7 +103,10 @@ export component ShadButton inherits Rectangle {
         width: parent.width;
         height: parent.height;
         text: root.text;
-        color: root.variant == "default" ? Shad.primary-foreground : Shad.foreground;
+        color: root.variant == "default" ? Shad.primary-foreground
+            : root.variant == "secondary" ? Shad.secondary-foreground
+            : root.variant == "destructive" ? Shad.destructive-foreground
+            : (touch.has-hover ? Shad.accent-foreground : Shad.foreground);
         font-weight: 500;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -332,7 +335,7 @@ export component ShadSelect inherits Rectangle {
                         x: 8px;
                         height: parent.height;
                         text: option;
-                        color: Shad.foreground;
+                        color: item.has-hover ? Shad.accent-foreground : Shad.card-foreground;
                         vertical-alignment: center;
                     }
                     item := TouchArea {
@@ -377,7 +380,7 @@ export component ShadCard inherits Rectangle {
         spacing: 12px;
         if root.title != "" : Text {
             text: root.title;
-            color: Shad.foreground;
+            color: Shad.card-foreground;
             font-size: 16px;
             font-weight: 600;
         }
@@ -657,7 +660,7 @@ export component ShadToggle inherits Rectangle {
         width: parent.width;
         height: parent.height;
         text: root.text;
-        color: Shad.foreground;
+        color: root.pressed ? Shad.secondary-foreground : (touch.has-hover ? Shad.accent-foreground : Shad.foreground);
         font-weight: 500;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -686,7 +689,10 @@ export component ShadBadge inherits Rectangle {
         width: parent.width;
         height: parent.height;
         text: root.text;
-        color: root.variant == "default" ? Shad.primary-foreground : Shad.foreground;
+        color: root.variant == "default" ? Shad.primary-foreground
+            : root.variant == "secondary" ? Shad.secondary-foreground
+            : root.variant == "destructive" ? Shad.destructive-foreground
+            : Shad.foreground;
         font-size: 12px;
         font-weight: 600;
         horizontal-alignment: center;
@@ -710,7 +716,7 @@ export component ShadAvatar inherits HorizontalLayout {
             width: parent.width;
             height: parent.height;
             text: root.text;
-            color: Shad.foreground;
+            color: Shad.secondary-foreground;
             font-size: root.side * 0.4;
             font-weight: 600;
             horizontal-alignment: center;
@@ -738,7 +744,7 @@ export component ShadAlert inherits Rectangle {
         spacing: 4px;
         if root.title != "" : Text {
             text: root.title;
-            color: root.variant == "destructive" ? Shad.destructive : Shad.foreground;
+            color: root.variant == "destructive" ? Shad.destructive : Shad.card-foreground;
             font-weight: 600;
         }
         Text {
@@ -821,7 +827,7 @@ export component ShadNavList inherits VerticalLayout {
             x: 10px;
             height: parent.height;
             text: item;
-            color: root.selected == item ? Shad.foreground : Shad.muted-foreground;
+            color: root.selected == item ? Shad.secondary-foreground : (touch.has-hover ? Shad.accent-foreground : Shad.muted-foreground);
             font-weight: root.selected == item ? 600 : 400;
             vertical-alignment: center;
         }
@@ -1136,7 +1142,8 @@ export component ShadDropdownMenu inherits Rectangle {
                         x: 8px;
                         height: parent.height;
                         text: item;
-                        color: root.variants[i] == "destructive" ? Shad.destructive : Shad.foreground;
+                        color: root.variants[i] == "destructive" ? Shad.destructive
+                            : (touch.has-hover ? Shad.accent-foreground : Shad.card-foreground);
                         vertical-alignment: center;
                     }
                     touch := TouchArea {
@@ -1185,7 +1192,8 @@ export component ShadContextMenu {
                         x: 8px;
                         height: parent.height;
                         text: item;
-                        color: root.variants[i] == "destructive" ? Shad.destructive : Shad.foreground;
+                        color: root.variants[i] == "destructive" ? Shad.destructive
+                            : (touch.has-hover ? Shad.accent-foreground : Shad.card-foreground);
                         vertical-alignment: center;
                     }
                     touch := TouchArea {
@@ -1210,7 +1218,7 @@ export component ShadToast inherits Rectangle {
         padding: 16px;
         Text {
             text: root.text;
-            color: Shad.foreground;
+            color: Shad.card-foreground;
             font-weight: 500;
             wrap: word-wrap;
         }
