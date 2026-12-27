@@ -9,7 +9,11 @@ to update. Patch versions (0.1.0 → 0.1.1) only fix things.
 implements, and `project.yml` options. Kits and modules distributed as Composer packages should
 require the RageKit minor version they were written for, e.g. `"ragekit/ragekit": "^0.3"`.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-27
+
+Light and dark themes with brand colours, fixes for 0.10.0's Label layout bug and Windows' extra
+console window, and TypePHP 0.11. To update: `composer require ragekit/ragekit:^0.11`, run
+`ragekit setup` (the toolchain changed), then rebuild.
 
 **To update ejected and custom kits:** a kit now names its colours for light and dark. Add a
 `theme:` block to its `kit.yml` with every colour name (`default`, `unknown`, `colors`; see
@@ -47,9 +51,8 @@ without `theme:` keeps building, but `theme.<name>` in styles is a build error w
 - Material: the parts RageKit draws (Select, Textarea, outline and ghost buttons, menus, the title
   bar's buttons, …) take the theme's foreground colours, so a brand `foreground` reaches them; a
   pressed destructive button is a shade of the `destructive` colour.
-
 - **TypePHP 0.11.0** (was 0.10.1), with phpx 2.10.0 and php-nano's current master; on Windows, normal
-  builds now ship PHP 8.5.14. Run `ragekit setup` again. Two patches are gone because upstream has
+  builds now ship PHP 8.5.14. Two patches are gone because upstream has
   the fixes (Core functions in Nano, php-nano on MSVC); three new ones are in docs/toolchain.md
   "Patches RageKit carries".
 
