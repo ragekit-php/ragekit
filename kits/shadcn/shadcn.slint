@@ -85,6 +85,19 @@ export component ShadSelectableLabel inherits HorizontalLayout {
     }
 }
 
+// An arrow pointing down (or right), drawn: as text (▾ ▸) it doesn't show on Windows.
+component ShadChevron inherits Path {
+    in property <bool> right;
+    width: 8px;
+    height: 8px;
+    viewbox-width: 8;
+    viewbox-height: 8;
+    fill: transparent;
+    stroke: Shad.muted-foreground;
+    stroke-width: 1.5px;
+    commands: root.right ? "M 2.5 0.5 L 6 4 L 2.5 7.5" : "M 0.5 2.5 L 4 6 L 7.5 2.5";
+}
+
 export component ShadButton inherits Rectangle {
     in property <string> text;
     in property <string> variant: "default";
@@ -307,13 +320,7 @@ export component ShadSelect inherits Rectangle {
         vertical-alignment: center;
         overflow: elide;
     }
-    Text {
-        x: parent.width - 24px;
-        height: parent.height;
-        text: "▾";
-        color: Shad.muted-foreground;
-        vertical-alignment: center;
-    }
+    ShadChevron { x: parent.width - 24px; }
     touch := TouchArea { clicked => { popup.show(); } }
     popup := PopupWindow {
         x: 0;
@@ -945,13 +952,7 @@ export component ShadAccordionHeader inherits Rectangle {
         font-weight: 600;
         vertical-alignment: center;
     }
-    Text {
-        x: parent.width - 28px;
-        height: parent.height;
-        text: root.open ? "▾" : "▸";
-        color: Shad.muted-foreground;
-        vertical-alignment: center;
-    }
+    ShadChevron { x: parent.width - 28px; right: !root.open; }
     TouchArea { clicked => { root.toggled(); } }
 }
 

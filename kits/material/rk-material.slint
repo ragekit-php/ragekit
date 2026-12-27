@@ -77,6 +77,19 @@ export component RkSelectableLabel inherits HorizontalLayout {
     }
 }
 
+// An arrow pointing down (or right), drawn: as text (▾ ▸) it doesn't show on Windows.
+component RkChevron inherits Path {
+    in property <bool> right;
+    width: 8px;
+    height: 8px;
+    viewbox-width: 8;
+    viewbox-height: 8;
+    fill: transparent;
+    stroke: RkMat.muted-foreground;
+    stroke-width: 1.5px;
+    commands: root.right ? "M 2.5 0.5 L 6 4 L 2.5 7.5" : "M 0.5 2.5 L 4 6 L 7.5 2.5";
+}
+
 export component RkButton inherits HorizontalLayout {
     in property <string> text;
     in property <string> variant: "default";
@@ -208,13 +221,7 @@ export component RkSelect inherits Rectangle {
         style: MaterialTypography.body_large;
         vertical-alignment: center;
     }
-    MaterialText {
-        x: parent.width - 32px;
-        height: parent.height;
-        text: "▾";
-        color: RkMat.muted-foreground;
-        vertical-alignment: center;
-    }
+    RkChevron { x: parent.width - 32px; }
     TouchArea { clicked => { popup.show(); } }
     popup := PopupWindow {
         x: 0;
@@ -775,13 +782,7 @@ export component RkAccordionHeader inherits Rectangle {
         style: MaterialTypography.title_small;
         vertical-alignment: center;
     }
-    MaterialText {
-        x: parent.width - 32px;
-        height: parent.height;
-        text: root.open ? "▾" : "▸";
-        color: RkMat.muted-foreground;
-        vertical-alignment: center;
-    }
+    RkChevron { x: parent.width - 32px; right: !root.open; }
     touch := TouchArea { clicked => { root.toggled(); } }
 }
 
