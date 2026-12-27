@@ -34,21 +34,27 @@ final class Fetcher
         if (self::present($dependency)) {
             return false;
         }
-        $data = @file_get_contents((string) $dependency->url);
-        if ($data === false && str_starts_with((string) $dependency->url, 'http')) {
+        // Straight to disk: a toolchain download can be bigger than PHP's memory limit.
+        $url = (string) $dependency->url;
+        $part = $dependency->target . '.part';
+        @mkdir(dirname($part), 0777, true);
+        $fetched = @copy($url, $part);
+        if (!$fetched && str_starts_with($url, 'http')) {
             // No https in this PHP (no openssl / allow_url_fopen off): use curl.
-            $data = shell_exec('curl -fsSL ' . escapeshellarg((string) $dependency->url) . ' 2>/dev/null');
+            exec('curl -fsSL -o ' . escapeshellarg($part) . ' ' . escapeshellarg($url) . ' 2>&1', $output, $code);
+            $fetched = $code === 0;
         }
-        if (!is_string($data) || $data === '') {
-            throw new RageKitException("could not download {$dependency->url}");
+        clearstatcache(true, $part);
+        if (!$fetched || !is_file($part) || filesize($part) === 0) {
+            @unlink($part);
+            throw new RageKitException("could not download $url");
         }
-        $actual = hash('sha256', $data);
+        $actual = hash_file('sha256', $part);
         if ($actual !== $dependency->sha256) {
-            throw new RageKitException("{$dependency->url}: checksum mismatch (expected {$dependency->sha256}, got $actual)");
+            unlink($part);
+            throw new RageKitException("$url: checksum mismatch (expected {$dependency->sha256}, got $actual)");
         }
-        @mkdir(dirname($dependency->target), 0777, true);
-        file_put_contents($dependency->target . '.part', $data);
-        rename($dependency->target . '.part', $dependency->target);
+        rename($part, $dependency->target);
         return true;
     }
 

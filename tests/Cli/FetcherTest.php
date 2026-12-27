@@ -47,6 +47,28 @@ final class FetcherTest extends TestCase
             self::assertStringContainsString(hash('sha256', "// something else\n"), $e->getMessage());
         }
         self::assertFileDoesNotExist("$this->dir/package/native/third_party/lib/source.h");
+        self::assertFileDoesNotExist("$this->dir/package/native/third_party/lib/source.h.part");
+    }
+
+    /** TypePHP's Windows release (65 MB) didn't fit in PHP's default memory_limit. */
+    public function testADownloadIsNotReadIntoMemory(): void
+    {
+        $file = fopen("$this->dir/big.zip", 'w');
+        ftruncate($file, 32 << 20);
+        fclose($file);
+        $dependency = Dependency::fromArray(['url' => "file://$this->dir/big.zip", 'sha256' => hash_file('sha256', "$this->dir/big.zip"), 'to' => 'big.zip'], "$this->dir/package", 'module.yml');
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        self::assertTrue(Fetcher::ensure($dependency));
+        self::assertLessThan(8 << 20, memory_get_peak_usage() - $before);
+    }
+
+    public function testAMissingFileIsAnError(): void
+    {
+        $dependency = Dependency::fromArray(['url' => "file://$this->dir/none.h", 'sha256' => str_repeat('0', 64), 'to' => 'none.h'], "$this->dir/package", 'module.yml');
+        $this->expectException(RageKitException::class);
+        $this->expectExceptionMessage('could not download');
+        Fetcher::ensure($dependency);
     }
 
     public function testFetchesAFolderFromAGitTagAtAPinnedCommit(): void
