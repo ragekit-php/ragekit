@@ -42,9 +42,18 @@ entries for macOS yet.
 
 ### Patches RageKit carries
 
-- `php-nano-core-dependency.patch`: TypePHP's minimal runtime (php-nano) refused to start any Nano
-  app that uses a core PHP function such as `strlen` ("Unable to start PHP Nano extensions"),
-  because it didn't count the Core extension as started. The patch skips that check for Core.
+- `php-nano-arena.patch`: with TypePHP 0.11, a Nano app with a class that has an array constant
+  crashed at startup, because TypePHP's minimal runtime (php-nano) never created the memory area
+  such constants are copied to. The patch creates it
+  ([swoole/php-nano#2](https://github.com/swoole/php-nano/issues/2)).
+- `phpx-build-per-version.patch`: the private PHP in `~/.typephp` (see
+  [libphp](#linux-libphp-or-a-private-php)) kept the PHPX library of the first TypePHP that built
+  it, so normal builds failed to link after an update. The patch keeps one PHPX build per version
+  ([swoole/typephp#222](https://github.com/swoole/typephp/issues/222)).
+- `parent-class-headers.patch`: with TypePHP 0.11, calling a static method that a class inherits,
+  such as `AppStore::get()`, could fail to compile ("php_ragekit__rootstore__get was not declared"),
+  because TypePHP left out the parent class's C++ header. The patch includes it
+  ([swoole/typephp#221](https://github.com/swoole/typephp/issues/221)).
 
 Patches are meant to shrink: each one goes away once the fix is in TypePHP itself.
 
@@ -116,7 +125,7 @@ vendor/bin/ragekit doctor
 
 ```
   ✓ PHP           8.4.28 (/usr/bin/php8.4)
-  ✓ TypePHP       c5599c5c + 1 patch (~/.local/share/ragekit/toolchains/270ccbcac5ec/typephp)
+  ✓ TypePHP       718eae57 + 3 patches (~/.local/share/ragekit/toolchains/270ccbcac5ec/typephp)
   ✓ Slint         1.19.1 (~/.local/share/ragekit/toolchains/270ccbcac5ec/slint)
   ✓ C++ compiler  g++ (Debian 14.2.0-19) 14.2.0
   ✓ git           /usr/bin/git
@@ -197,7 +206,8 @@ are two ways to get one:
   uses (libxml2, libssl, libsodium, libargon2, …).
 - **A private PHP**: without a usable libphp (or with `RAGEKIT_LIBPHP=none`), TypePHP builds a
   PHP once, into `~/.typephp/php-builder/`, and links it statically. This takes about ten minutes
-  the first time and is reused afterwards.
+  the first time and is reused afterwards; after a TypePHP update only its runtime library (PHPX)
+  is built again.
 
 `ragekit doctor` tells you which one applies and, for the private PHP, which packages are missing. `RAGEKIT_LIBPHP=/path/to/libphp8.4.so` picks a
 library by hand. Nano builds need neither.

@@ -1,0 +1,65 @@
+--- a/src/Translator.php
++++ b/src/Translator.php
+@@ -3878,21 +3878,54 @@
+         if ($includeOwn && isset($this->declarationHeaderFiles[$file])) {
+             $headers[] = $this->declarationHeaderFiles[$file];
+         }
+-        $owners = [$file, ...$this->getComposedTraitSourceFiles($file)];
+-        foreach (array_unique($owners) as $owner) {
++        $owners = array_unique([$file, ...$this->getComposedTraitSourceFiles($file)]);
++        $dependencyFiles = array_fill_keys($owners, true);
++        foreach ($owners as $owner) {
+             foreach ($this->getFileSymbolUses($owner) as $symbol) {
+                 $dependencyFile = $this->getSymbolDeclarationFile($symbol);
+-                if ($dependencyFile === null || $dependencyFile === $file) {
+-                    continue;
+-                }
+-                if (isset($this->declarationHeaderFiles[$dependencyFile])) {
+-                    $headers[] = $this->declarationHeaderFiles[$dependencyFile];
+-                }
++                if ($dependencyFile !== null) {
++                    $dependencyFiles[$dependencyFile] = true;
++                }
++            }
++        }
++        // A method called on a class may be declared by one of its parents,
++        // which this file doesn't name.
++        foreach ($this->getParentClassSourceFiles($dependencyFiles) as $parentFile) {
++            $dependencyFiles[$parentFile] = true;
++        }
++        foreach (array_keys($dependencyFiles) as $dependencyFile) {
++            if ($dependencyFile !== $file && isset($this->declarationHeaderFiles[$dependencyFile])) {
++                $headers[] = $this->declarationHeaderFiles[$dependencyFile];
+             }
+         }
+         $headers = array_values(array_unique($headers));
+         sort($headers, SORT_STRING);
+         return $headers;
++    }
++
++    /**
++     * The files declaring the parents (at any depth) of the classes declared in $files.
++     *
++     * @param array<string, true> $files
++     * @return list<string>
++     */
++    private function getParentClassSourceFiles(array $files): array
++    {
++        $parents = [];
++        foreach ($this->symbols->classes() as $classDef) {
++            if (!isset($files[$classDef->sourceFile])) {
++                continue;
++            }
++            $seen = [];
++            while ($classDef->extends && !isset($seen[$classDef->extends]) && $this->hasClass($classDef->extends)) {
++                $seen[$classDef->extends] = true;
++                $classDef = $this->getClass($classDef->extends);
++                if ($classDef->sourceFile !== '') {
++                    $parents[$classDef->sourceFile] = true;
++                }
++            }
++        }
++        return array_keys($parents);
+     }
+ 
+     /**

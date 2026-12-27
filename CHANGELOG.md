@@ -48,8 +48,17 @@ without `theme:` keeps building, but `theme.<name>` in styles is a build error w
   bar's buttons, …) take the theme's foreground colours, so a brand `foreground` reaches them; a
   pressed destructive button is a shade of the `destructive` colour.
 
+- **TypePHP 0.11.0** (was 0.10.1), with phpx 2.10.0 and php-nano's current master; on Windows, normal
+  builds now ship PHP 8.5.14. Run `ragekit setup` again. Two patches are gone because upstream has
+  the fixes (Core functions in Nano, php-nano on MSVC); three new ones are in docs/toolchain.md
+  "Patches RageKit carries".
+
 ### Fixed
 
+- Linux, normal builds with a private PHP: after a TypePHP update the build failed with undefined
+  `php::` references, because `~/.typephp` still held the old PHPX library.
+- `ragekit setup` no longer needs as much memory as the biggest download: on Windows, TypePHP's
+  65 MB release ran into PHP's default 128 MB `memory_limit`.
 - 0.10.0 regression: Labels in cards side by side inside a ScrollView failed the build with a Slint
   binding loop. The kits' Label no longer binds `wrap`; the compiler sets it only on a Label with
   `maxLines` above 1. Ejected kits: delete the `wrap:` line from your Label component.

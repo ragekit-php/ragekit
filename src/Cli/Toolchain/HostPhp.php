@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RageKit\Cli\Toolchain;
 
+use RageKit\Cli\Fetch\Fetcher;
 use RageKit\Cli\RageKitException;
 
 /**
@@ -154,7 +155,10 @@ final class HostPhp
         if (is_file("$phpxDir/lib/libphpx.so") && @file_get_contents($stamp) === $expected) {
             return false;
         }
+        // From scratch: objects of an earlier PHPX can be newer than this one's files, which keep
+        // their release dates, and make would keep them.
         $buildDir = "$home/phpx-build";
+        Fetcher::remove($buildDir);
         $configure = ['cmake', '-S', $phpxDir, '-B', $buildDir, '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTS=OFF', "-Dphp_dir=$home"];
         $jobs = max(1, min(8, (int) trim((string) shell_exec('getconf _NPROCESSORS_ONLN 2>/dev/null'))));
         $build = ['cmake', '--build', $buildDir, '--parallel', (string) $jobs, '--target', 'phpx'];

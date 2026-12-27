@@ -98,9 +98,12 @@ final class HostPhpTest extends TestCase
         self::assertContains("-Dphp_dir=$home", $commands[0]);
         self::assertFalse($host->buildPhpx("$this->dir/phpx", $home, $run), 'same PHP: built already');
 
+        mkdir("$home/phpx-build");
+        touch("$home/phpx-build/old.o");
         $other = HostPhp::find(['RAGEKIT_LIBPHP' => "$this->dir/libphp-b.so"]);
         self::assertSame("$this->dir/libphp-b.so", readlink($other->home("$this->dir/toolchain") . '/lib/libphp.so'));
         self::assertTrue($other->buildPhpx("$this->dir/phpx", $home, $run), 'another libphp: built again');
+        self::assertFileDoesNotExist("$home/phpx-build/old.o", 'an earlier build leaves nothing behind');
     }
 
     public function testAFailedPhpxBuildSaysHowToSkipIt(): void

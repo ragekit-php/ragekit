@@ -1,0 +1,30 @@
+--- a/vendor/swoole/php-nano/src/core.cpp
++++ b/vendor/swoole/php-nano/src/core.cpp
+@@ -303,6 +303,9 @@
+          * values must use request storage so arrays and objects can release
+          * their keys through the normal non-persistent destructor path. */
+         zend_interned_strings_switch_storage(true);
++        /* init_compiler() isn't called here, but classes with array constants or enum defaults
++         * allocate their per-request copies from the compiler's arena. */
++        CG(arena) = zend_arena_create(64 * 1024);
+         zend_interned_strings_activate();
+         zend_init_rsrc_list();
+         virtual_cwd_activate();
+@@ -314,6 +317,8 @@
+         EG(precision) = 14;
+         if (php_output_activate() != SUCCESS) {
+             shutdown_executor();
++            zend_arena_destroy(CG(arena));
++            CG(arena) = nullptr;
+             zend_destroy_rsrc_list(&EG(regular_list));
+             virtual_cwd_deactivate();
+             zend_interned_strings_deactivate();
+@@ -338,6 +343,8 @@
+         shutdown_executor();
+         zend_ini_deactivate();
+         zend_destroy_rsrc_list(&EG(regular_list));
++        zend_arena_destroy(CG(arena));
++        CG(arena) = nullptr;
+         virtual_cwd_deactivate();
+         zend_interned_strings_deactivate();
+         /* MSHUTDOWN hooks run after request deactivation and may create or

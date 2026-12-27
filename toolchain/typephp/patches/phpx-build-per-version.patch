@@ -1,0 +1,55 @@
+--- a/src/Build/SapiPhpBuilder.php
++++ b/src/Build/SapiPhpBuilder.php
+@@ -146,7 +146,7 @@
+ 
+             $sapiArchives = $this->buildSapiArchives($build, $root, $jobs, $runtimeTargets, $embed);
+ 
+-            $phpxBuild = $root . '/phpx-build';
++            $phpxBuild = $this->phpxBuildDirectory($root);
+             $phpxArchive = $phpxBuild . '/lib/libphpx.a';
+             if (!is_file($phpxArchive)) {
+                 ($this->output)('Building static PHPX runtime');
+@@ -233,6 +233,34 @@
+         return $matches[0][0] ?? null;
+     }
+ 
++    /**
++     * Where this PHPX is built for the runtime in $root: one folder per PHPX sources, so a cached
++     * libphpx.a from another PHPX version is never linked.
++     */
++    private function phpxBuildDirectory(string $root): string
++    {
++        $hash = hash_init('sha256');
++        foreach (['include', 'src', 'sapi-static', 'thirdparty'] as $folder) {
++            $directory = $this->phpxSourceDirectory . '/' . $folder;
++            if (!is_dir($directory)) {
++                continue;
++            }
++            $files = [];
++            foreach (new \RecursiveIteratorIterator(
++                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
++            ) as $file) {
++                if ($file->isFile()) {
++                    $files[] = $file->getPathname();
++                }
++            }
++            sort($files, SORT_STRING);
++            foreach ($files as $file) {
++                hash_update($hash, substr($file, strlen($directory)) . "\0" . hash_file('sha256', $file) . "\n");
++            }
++        }
++        return $root . '/phpx-build-' . substr(hash_final($hash), 0, 16);
++    }
++
+     /** @param list<string> $enabledExtensions */
+     private function runtimeFromRoot(
+         string $root,
+@@ -242,7 +270,7 @@
+     ): ?SapiPhpBuild {
+         $build = $root . '/build';
+         $prefix = $root . '/install';
+-        $phpxArchive = $root . '/phpx-build/lib/libphpx.a';
++        $phpxArchive = $this->phpxBuildDirectory($root) . '/lib/libphpx.a';
+         $metadata = json_decode((string) @file_get_contents($root . '/runtime.json'), true);
+         $targets = is_array($metadata) && is_array($metadata['sapis'] ?? null)
+             ? $metadata['sapis']

@@ -9,25 +9,28 @@
 
 typephp:
   # TypePHP compiles the app's PHP. A source checkout (bin/tpc.php on PHP 8.4+), because our
-  # patches change its sources. c5599c5c = v0.10.1, the version RageKit is tested with.
+  # patches change its sources. 718eae57 = v0.11.0, the version RageKit is tested with. Not 0.11.1:
+  # it already has 0.12's immutable strings, needs PHPX's dev-master and has no Windows release.
   git: https://github.com/swoole/typephp.git
-  commit: c5599c5c9e8597e7124dd79db94739cabe39c526
+  commit: 718eae57b8e6ab726bd8ad5731aa97fc09cff98d
   composer-lock: typephp/composer.lock
   patches:
-    # php-nano doesn't count Core as started: every Nano app using a Core function (strlen, …)
-    # failed with "Unable to start PHP Nano extensions". To be reported upstream.
-    - typephp/patches/php-nano-core-dependency.patch
+    # php-nano never creates the compiler's arena: Nano apps with a class that has an array constant
+    # crashed at startup since TypePHP 0.11. https://github.com/swoole/php-nano/issues/2
+    - typephp/patches/php-nano-arena.patch
+    # The private PHP in ~/.typephp kept the libphpx.a of the first TypePHP that built it, so normal
+    # builds failed to link after a TypePHP update. https://github.com/swoole/typephp/issues/222
+    - typephp/patches/phpx-build-per-version.patch
+    # A static method inherited from a class the calling file doesn't name (AppStore::get(), declared
+    # in RootStore) is called without its C++ declaration since TypePHP 0.11.
+    # https://github.com/swoole/typephp/issues/221
+    - typephp/patches/parent-class-headers.patch
   platforms:
     windows-x86_64:
-      patches:
-        # MSVC builds of php-nano (found 2026-10-25; GNU ld's --gc-sections hides the link errors on
-        # Linux): HAVE_SLOW_HASH3 in config.w32.h (php_config.h has it), no SSE4.2 CRC32 resolver
-        # (crc32_x86.c isn't built), no ReflectionFiber methods (no fibers). To be reported upstream.
-        - typephp/patches/php-nano-windows-msvc.patch
       downloads:
-        # PHP's import libraries and DLLs for normal builds (PHP_HOME): TypePHP's v0.10.1 release.
-        - url: https://github.com/swoole/typephp/releases/download/v0.10.1/tpc_v0.10.1_windows_x64_php8.5.12-zts.zip
-          sha256: 6dadc7caab3005868428c071494c0a06b6458e2d4dd2f81611b0aafadfb47cef
+        # PHP's import libraries and DLLs for normal builds (PHP_HOME): TypePHP's v0.11.0 release.
+        - url: https://github.com/swoole/typephp/releases/download/v0.11.0/tpc_v0.11.0_windows_x64_php8.5.14-zts.zip
+          sha256: 5399a03550b014bf9cdf46f07eca5f40fd7930ae4c0c712b3e19b1cc1b980a6f
           to: release
           strip: 1
 
