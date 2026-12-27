@@ -18,12 +18,14 @@ cp -r "$root/tests/fixtures/devicekey" "$app"
 (cd "$app" && "$root/bin/ragekit" build "$@") || fail "build failed"
 
 mkdir -p "$tmp/home"
+# $1: the log's name. The app's output gets its own file: the daemon (<name>.daemon.log) may write in the
+# middle of a line.
 run() {
     env -i PATH=/usr/bin:/bin DISPLAY="$DISPLAY" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp" XDG_DATA_HOME="$tmp/home/.local/share" \
-        dbus-run-session -- sh -c "printf pw | gnome-keyring-daemon --unlock --components=secrets >/dev/null; cd '$app/build/slint' && timeout 20 ./devicekey"
+        dbus-run-session -- sh -c "printf pw | gnome-keyring-daemon --unlock --components=secrets >/dev/null; cd '$app/build/slint' && timeout 20 ./devicekey >'$tmp/$1.log'" >"$tmp/$1.daemon.log" 2>&1
 }
-run >"$tmp/run1.log" 2>&1 || fail "first run failed"
-run >"$tmp/run2.log" 2>&1 || fail "second run failed"
+run run1 || fail "first run failed"
+run run2 || fail "second run failed"
 grep -qx 'keyring available' "$tmp/run1.log" || fail "the keyring wasn't available"
 grep -qx 'created' "$tmp/run1.log" || fail "the first run didn't create the key"
 grep -qx 'loaded' "$tmp/run2.log" || fail "the second run didn't find the stored key"
